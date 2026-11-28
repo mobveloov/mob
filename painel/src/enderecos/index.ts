@@ -9,6 +9,7 @@
 // Rota: OSRM_URL (opcional, servidor OSRM) dá distância e tempo pelas ruas. Sem ele: linha reta × 1,3.
 // Tudo é opcional: sem CNEFE e sem OSRM o painel continua funcionando (endereço em texto livre).
 
+import { cidadesCadastradas } from "../cidades/cidades.ts";
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
@@ -160,7 +161,10 @@ export function salvarConfig(empresaId: string, c: ConfigEnderecos): ConfigEnder
 }
 /** Cidades atendidas pela empresa (escolhidas em Endereços), com nome e UF. */
 export function cidadesAtendidas(empresaId: string): Municipio[] {
-  return lerConfig(empresaId).municipios.map((cod) => nomeMunicipio(cod));
+  const base = lerConfig(empresaId).municipios.map((cod) => nomeMunicipio(cod));
+  // Mais as cidades do Cadastro › Cidades (com código do IBGE), sem repetir.
+  for (const c of cidadesCadastradas(empresaId)) if (!base.some((m) => m.codigo === c.codigo)) base.push(c);
+  return base;
 }
 
 /**
