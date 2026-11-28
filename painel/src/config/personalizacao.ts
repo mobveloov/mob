@@ -6,7 +6,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import * as D from "../servidor/dados.ts";
-import { aberturaDoApp } from "./abertura.ts";
+import { aberturaDoApp, sanearSegundosAbertura } from "./abertura.ts";
 import { marca } from "../servidor/dados.ts";
 import { VEICULOS_MAPA, TIPO_VEICULO, type VeiculoMapa } from "../comum/icone-carro.ts";
 import { gravarConfig, lerConfig, lista, texto, umDe } from "./armazem.ts";
@@ -35,6 +35,7 @@ export interface Personalizacao {
   /** nome do arquivo da imagem (vazio = sem imagem) */ marca: MarcaTela; imagemMarca: string; estiloTela: (typeof ESTILOS_TELA)[number];
   recursos: Array<{ id: IdRecurso; visivel: boolean }>;
   /** Voz do app (gerada no servidor): ligada, motor, voz e velocidade. */ voz: VozApp;
+  /** Tempo da imagem de abertura na tela (segundos, 1 a 8). */ aberturaSegundos: number;
 }
 export interface PersonalizacaoVista extends Personalizacao { imagemMarcaUrl: string; desafioLiberado: boolean }
 
@@ -62,7 +63,7 @@ export function sanearPersonalizacao(e: unknown, nomePadrao = "", corPadrao = "#
   const marcaPedida = MARCAS_ANTIGAS[String(o.marca)] ?? o.marca;
   return {
     nome: texto(o.nome, 60) || nomePadrao, corPrincipal: /^#[0-9a-fA-F]{6}$/.test(cor) ? cor.toLowerCase() : corPadrao,
-    veiculoMapa: umDe(o.veiculoMapa, VEICULOS_MAPA, "realista"), marca: umDe(marcaPedida, MARCAS_TELA, "texto"), imagemMarca: arq, estiloTela, recursos, voz: sanearVoz(o.voz),
+    veiculoMapa: umDe(o.veiculoMapa, VEICULOS_MAPA, "realista"), marca: umDe(marcaPedida, MARCAS_TELA, "texto"), imagemMarca: arq, estiloTela, recursos, voz: sanearVoz(o.voz), aberturaSegundos: sanearSegundosAbertura(o.aberturaSegundos),
   };
 }
 

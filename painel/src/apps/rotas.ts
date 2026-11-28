@@ -32,7 +32,7 @@ import { aposCancelar, aposFinalizar, conferirPagamento, PAGAMENTO_SALDO, rotasE
 import { gerais } from "../config/gerais.ts";
 import { extraDaCategoria } from "../config/categorias.ts";
 import { ajustes, formasDePagamento } from "./ajustes.ts";
-import { aberturaDoApp, ehAppAbertura } from "../config/abertura.ts";
+import { aberturaDoApp, ehAppAbertura, segundosDoApp } from "../config/abertura.ts";
 import { dadosParaOApp } from "../config/personalizacao.ts";
 import { dadosParaOAppMotorista } from "../config/personalizacao-motorista.ts";
 import { iconeCarroSvg, VEICULOS_MAPA, type VeiculoMapa } from "../comum/icone-carro.ts";
@@ -148,7 +148,7 @@ r.get("/abertura/:app", ok((req, res) => {
   if (!ehAppAbertura(req.params.app)) return res.status(404).json({ erro: "App inválido." });
   const a = aberturaDoApp(req.params.empresa, req.params.app);
   res.setHeader("Cache-Control", "no-cache");
-  res.json({ url: a?.url ?? null, versao: a?.versao ?? "" });
+  res.json({ url: a?.url ?? null, versao: a?.versao ?? "", segundos: segundosDoApp(req.params.empresa, req.params.app) });
 }));
 
 r.use(exigirApp);
