@@ -127,6 +127,7 @@ function Formulario({ c, filiais, ufs, outras, onFechar, onSalvo }: { c: Cidade 
       <Cabecalho titulo={c ? "Alterando Cidade" : "Criando Cidade"} />
       {aviso}
       <p className="cg-info-bloco" style={{ margin: "0 0 10px" }}>Campos com <b>*</b> são obrigatórios.</p>
+      <p className="cg-info-bloco" style={{ margin: "0 0 12px" }}><strong>Clique na área para entrar ou sair do modo de edição.</strong></p>
       <div className="cg-grade" style={{ marginBottom: 12 }}>
         <Campo rotulo="Estado *">
           <select value={uf} disabled={!!c} onChange={(e) => { setUf(e.target.value); setNome(""); setIbge(""); setPontos([]); }}>
@@ -168,7 +169,7 @@ function Formulario({ c, filiais, ufs, outras, onFechar, onSalvo }: { c: Cidade 
       ) : <p className="cg-info-bloco" style={{ margin: "0 0 12px" }}>Com a central principal a cidade fica sem área: ela serve apenas para o motorista escolher a região no aplicativo.</p>}
       <div className="cg-acoes" style={{ marginTop: 14 }}>
         <button className="cg-botao" onClick={onFechar}>Voltar</button>
-        <button className="cg-botao primario" onClick={() => void salvar()}>Gravar</button>
+        <button className="cg-botao primario" onClick={() => void salvar()}>{c ? "Gravar" : "Criar"}</button>
       </div>
     </div>
   );
