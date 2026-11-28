@@ -43,6 +43,7 @@ import { rotasCentrais } from "../centrais/rotas.ts";
 import { cabecalhosDaApi, servirPainel } from "./protecao.ts";
 import { rotasMapa } from "./mapas-tiles.ts";
 import { rotasFiliais } from "../filiais/rotas.ts";
+import { rotasCidades } from "../cidades/rotas.ts";
 import { rotasSuperadmin } from "../superadmin/rotas.ts";
 import { recursosDesligados } from "../superadmin/recursos.ts";
 
@@ -504,6 +505,7 @@ app.use("/api/relatorios", rotasRelatorios);
 app.use("/api/areas", rotasAreas);
 app.use("/api/centrais", rotasCentrais);
 app.use("/api/filiais", rotasFiliais);
+app.use("/api/cidades", rotasCidades);
 app.use("/api/superadmin", rotasSuperadmin);
 
 app.use("/api", (_req, res) => res.status(404).json({ erro: "Caminho não encontrado." }));

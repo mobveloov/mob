@@ -35,7 +35,7 @@ export const GRUPOS_MENU: GrupoMenu[] = [
   { id: "painel", nome: "Painel", cor: "laranja", entradas: [{ id: "painel", nome: "Painel", abas: [a("painel")] }] },
   {
     id: "cadastro", nome: "Cadastro", cor: "verde", entradas: [
-      { id: "equipe", nome: "Equipe e filiais", abas: [a("equipe", "Minha equipe"), a("filiais")] },
+      { id: "equipe", nome: "Equipe, filiais e cidades", abas: [a("equipe", "Minha equipe"), a("filiais"), a("cidades")] },
       { id: "motoristas", nome: "Motoristas", abas: [a("motoristas"), a("punicoes"), a("destravar"), a("veiculos"), a("desafios")] },
       { id: "passageiros", nome: "Clientes", abas: [a("passageiros"), a("consulta-cartoes")] },
       { id: "empresas", nome: "Empresas", abas: [a("empresas")] },

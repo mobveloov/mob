@@ -6,6 +6,7 @@ import Desafios from "./Desafios";
 import Destravar from "./Destravar";
 import Empresas from "./Empresas";
 import Equipe from "./Equipe";
+import Cidades from "./Cidades";
 import Filiais from "./Filiais";
 import Motoristas from "./Motoristas";
 import Passageiros from "./Passageiros";
@@ -24,4 +25,5 @@ export const TELAS_CADASTRO: Record<string, JSX.Element> = {
   punicoes: <Punicoes />,
   desafios: <Desafios />,
   filiais: <Filiais />,
+  cidades: <Cidades />,
 };

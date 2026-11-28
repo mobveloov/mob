@@ -33,8 +33,9 @@ test("todo item do menu tem tela (nada de 'Em breve')", () => {
   assert.ok(FUNCOES.length > 95);
 });
 
-test("não existe tela 'Cidades' no menu (não existe na Machine)", () => {
-  assert.ok(!FUNCOES.some((f) => /^cidades$/i.test(f.id) || /^cidades$/i.test(f.nome)));
+test("a tela Cidades existe no menu (Cadastro), com tela registrada", () => {
+  assert.ok(FUNCOES.some((f) => f.id === "cidades" && f.nome === "Cidades" && f.grupo === "Cadastro"));
+  assert.ok(new Set([...idsDasFrentes(), ...idsProvisorias()]).has("cidades"));
 });
 
 test("o painel não tem mais o texto 'Em breve nesta versão' nem o componente Em construção", () => {
