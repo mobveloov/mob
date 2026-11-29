@@ -3,8 +3,9 @@
 // Sem as essenciais o motorista não fica online (App.tsx). Fora do APK (navegador) esta tela só explica.
 
 import { useCallback, useEffect, useState } from "react";
-import { BatteryCharging, Bell, Check, Layers, LocateFixed, Rocket, Smartphone, TriangleAlert } from "lucide-react";
-import { ESSENCIAIS, permissoesNativas, type Permissoes } from "../comum/api";
+import { BatteryCharging, Bell, Camera, Check, Layers, LocateFixed, Mic, Rocket, Smartphone, TriangleAlert } from "lucide-react";
+import { api, essenciaisCom, permissoesNativas, type Permissoes } from "../comum/api";
+import type { ConfigGravacao } from "./gravador";
 import { Pagina, Topo } from "./Pecas";
 
 interface Passo { id: keyof Permissoes | "autoinicio"; abrir: string; titulo: string; texto: string; icone: typeof Bell; essencial: boolean }
@@ -15,6 +16,8 @@ const PASSOS: Passo[] = [
   { id: "sobrePosicao", abrir: "sobre", titulo: "Exibir sobre outros apps", texto: "Para a chamada abrir por cima de qualquer app e mostrar o ícone flutuante quando você minimizar.", icone: Layers, essencial: true },
   { id: "bateria", abrir: "bateria", titulo: "Sem otimização de bateria", texto: "Para o Android não desligar o app em segundo plano e você não perder corrida.", icone: BatteryCharging, essencial: true },
   { id: "telaCheia", abrir: "telaCheia", titulo: "Chamada em tela cheia", texto: "Android 14 ou mais novo: permite abrir a chamada com a tela bloqueada.", icone: Smartphone, essencial: true },
+  { id: "microfone", abrir: "microfone", titulo: "Microfone", texto: "Para gravar a corrida e dar segurança a todos. A gravação começa e termina sozinha com a corrida.", icone: Mic, essencial: false },
+  { id: "camera", abrir: "camera", titulo: "Câmera", texto: "Para gravar o vídeo da corrida (qualidade leve), quando a empresa usar vídeo. Dá segurança a todos.", icone: Camera, essencial: false },
 ];
 const FABRICANTES_EXIGENTES = ["xiaomi", "redmi", "poco", "oppo", "realme", "oneplus", "vivo", "samsung", "huawei", "honor", "asus"];
 
@@ -31,7 +34,10 @@ export function PermissoesPasso({ voltar }: { voltar: () => void }) {
   }, [ler]);
 
   const nativo = permissoesNativas.disponivel();
-  const faltam = p ? ESSENCIAIS.filter((k) => !p[k]) : [];
+  const [cfg, setCfg] = useState<ConfigGravacao | null>(null);
+  useEffect(() => { void api<ConfigGravacao>("/gravacao/config").then(setCfg).catch(() => undefined); }, []);
+  const obrigatorias = essenciaisCom(cfg);
+  const faltam = p ? obrigatorias.filter((k) => !p[k]) : [];
   const exigente = !!p && FABRICANTES_EXIGENTES.some((f) => p.fabricante.includes(f));
 
   return (
@@ -49,16 +55,17 @@ export function PermissoesPasso({ voltar }: { voltar: () => void }) {
         {PASSOS.map((s) => {
           const ok = p ? !!p[s.id as keyof Permissoes] : false;
           const I = s.icone;
+          const essencial = obrigatorias.includes(s.id as keyof Permissoes);
           return (
             <section key={s.id} className="cartao-m perm-item">
               <span className={`perm-icone ${ok ? "ok" : ""}`}><I size={22} /></span>
               <div className="perm-texto">
-                <strong>{s.titulo}{!s.essencial && <small> · opcional</small>}</strong>
+                <strong>{s.titulo}{!essencial && <small> · recomendado</small>}</strong>
                 <span>{s.texto}</span>
               </div>
               {nativo && (ok
                 ? <span className="perm-estado ok"><Check size={16} /> OK</span>
-                : <button type="button" className="botao-m perm-botao" onClick={() => void permissoesNativas.abrir(s.abrir)}>{s.essencial ? "Liberar" : "Abrir"}</button>)}
+                : <button type="button" className="botao-m perm-botao" onClick={() => void permissoesNativas.abrir(s.abrir)}>{essencial || s.id === "microfone" || s.id === "camera" ? "Liberar" : "Abrir"}</button>)}
             </section>
           );
         })}

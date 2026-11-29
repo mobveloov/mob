@@ -15,7 +15,7 @@ import { listarProprias } from "../corridas/index.ts";
 import { anotar } from "../crm2/auditoria.ts";
 
 export interface ConfigGravacao { ativa: boolean; obrigatoria: boolean; video: boolean; dias: number; diasRetidas: number; diasNoAparelho: number }
-export const GRAVACAO_PADRAO: ConfigGravacao = { ativa: true, obrigatoria: false, video: false, dias: 90, diasRetidas: 365, diasNoAparelho: 3 };
+export const GRAVACAO_PADRAO: ConfigGravacao = { ativa: true, obrigatoria: false, video: true, dias: 90, diasRetidas: 365, diasNoAparelho: 3 };
 
 /** Configuração da empresa: Configurações › Gerais › Regras do motorista (o arquivo ajustes.json › gravacao ainda vale, se existir, para quem já usava). */
 export function configGravacao(empresaId: string): ConfigGravacao {

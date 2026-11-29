@@ -238,6 +238,7 @@ await passo("pop-up de notificação no meio da tela", async () => {
   ok("pop-up traz o texto do CRM", /Promoção UP/.test(await N.p.locator(".popup-aviso").innerText()));
   await foto(N.p, SAIDA, "e2e-passageiro-popup-crm-meio");
   await N.p.locator(".popup-aviso button").first().click(); await esperar(600);
+  const sosAberto = N.p.getByLabel("Fechar aviso").last(); if (await sosAberto.isVisible().catch(() => false)) await sosAberto.click(); // cartão "Alerta enviado" de um SOS anterior cobre o menu
   await N.p.getByRole("button", { name: "Conta" }).click(); await esperar(900);
   await N.p.getByText("Notificações").first().click(); await esperar(1200);
   ok("aviso fica na caixa (sininho)", /Promoção UP/.test(await N.p.locator("body").innerText()));

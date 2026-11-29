@@ -1,5 +1,5 @@
-// Gravação da corrida: áudio (ou vídeo, se a empresa liberar) em pedaços de 60 s, qualidade baixa (áudio Opus ~24 kbps; vídeo 480p,
-// 15 quadros, ~500 kbps) para gastar pouco espaço e dados.
+// Gravação da corrida: áudio (ou vídeo, se a empresa liberar) em pedaços de 15 s, qualidade baixa (áudio Opus ~24 kbps; vídeo 480p,
+// 15 quadros, ~300 kbps) para gastar pouco espaço e dados.
 //
 // Cópia no celular: cada pedaço é gravado no armazenamento do aparelho (IndexedDB) assim que sai do gravador. Se o app fechar, o celular
 // reiniciar ou faltar rede, nada se perde: o envio recomeça na próxima abertura. Depois de enviado, a cópia fica no aparelho por
@@ -125,7 +125,7 @@ export async function iniciarGravacao(corridaId: string, video: boolean): Promis
     const fluxo = await navigator.mediaDevices.getUserMedia(video ? { audio: true, video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15 } } } : { audio: true });
     const tipos = video ? ["video/webm;codecs=vp8,opus", "video/webm"] : ["audio/webm;codecs=opus", "audio/webm"];
     const mimeType = tipos.find((t) => MediaRecorder.isTypeSupported(t));
-    const rec = new MediaRecorder(fluxo, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: 24_000, ...(video ? { videoBitsPerSecond: 500_000 } : {}) });
+    const rec = new MediaRecorder(fluxo, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: 24_000, ...(video ? { videoBitsPerSecond: 300_000 } : {}) });
     const nova = { corridaId, rec, fluxo, n: 0, inicio: Date.now(), video };
     sessao = nova;
     rec.ondataavailable = (e) => {
@@ -134,7 +134,7 @@ export async function iniciarGravacao(corridaId: string, video: boolean): Promis
       // O pedaço é guardado no aparelho primeiro (mesmo depois de "parar"); só então tenta subir.
       void guardar({ id: `${corridaId}:${n}`, corridaId, n, blob: e.data, segundos: Math.round((Date.now() - nova.inicio) / 1000), video, em: Date.now(), enviadoEm: null }).then(() => enviarPendentes());
     };
-    rec.start(60_000);
+    rec.start(15_000);
     return true;
   } catch { sessao = null; return false; }
 }

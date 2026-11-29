@@ -29,7 +29,7 @@ export async function login(papel, telefone, nome) {
 /** Abre o app já logado (token injetado no armazenamento, como depois do login). */
 export async function abrirApp(navegador, papel, token, { escuro = false, cacheAbertura = true } = {}) {
   const ctx = await navegador.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, geolocation: POS, permissions: ["geolocation", "notifications", "microphone"], colorScheme: escuro ? "dark" : "light" });
-  await ctx.addInitScript(([k, v]) => { try { localStorage.setItem(k, v); } catch { /* ok */ } }, [`token-${papel}-${EMP}`, token]);
+  await ctx.addInitScript(([k, v]) => { try { localStorage.setItem(k, v); localStorage.setItem("perm-midia-vista", "1"); } catch { /* ok */ } }, [`token-${papel}-${EMP}`, token]);
   const p = await ctx.newPage();
   const erros = [];
   p.on("pageerror", (e) => erros.push(e.message.slice(0, 200)));

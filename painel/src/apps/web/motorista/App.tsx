@@ -26,7 +26,7 @@ import { Desafios, Notificacoes, PasseLivre, Preferencias } from "./Telas";
 import { Atividades, CarteiraDoMotorista, HistoricoDeGanhos, TaxaDeAceitacao } from "./Atividades";
 import { aplicarTema, NOMES_TEMA, temaPadraoDaEmpresa, useAjustes } from "./ajustes";
 import { acompanharPersonalizacao, personalizacaoDoCache, usePersonalizacao } from "../comum/personalizacao";
-import { usarSoWifi } from "./gravador";
+import { usarSoWifi, type ConfigGravacao } from "./gravador";
 import type { Corrida, Eu, Oferta } from "./tipos";
 
 export default function App() {
@@ -156,12 +156,24 @@ function Logado({ marca, sair }: { marca: MarcaApp; sair: () => void }) {
   useEffect(() => { void posicaoAgora().then((p) => setPosicao((a) => a ?? p)).catch(() => undefined); }, []);
   useEffect(() => { void api("/ping", { corpo: {} }).catch(() => undefined); }, []); // avisa a central que o app está aberto
   // Primeira vez (e sempre que faltar alguma): abre o passo a passo das permissões do Android.
-  useEffect(() => { void permissoesNativas.faltando().then((f) => { if (f.length) setTela((t) => t || "permissoes"); }); }, []);
+  // Microfone e câmera (gravação das corridas) são pedidos já na primeira abertura, antes de qualquer corrida.
+  useEffect(() => {
+    void (async () => {
+      const g = await api<ConfigGravacao>("/gravacao/config").catch(() => null);
+      const f = await permissoesNativas.faltando(g);
+      const p = await permissoesNativas.ler();
+      let primeira = false;
+      try { primeira = !!p && !localStorage.getItem("perm-gravacao-vista") && (!p.microfone || !p.camera); if (primeira) localStorage.setItem("perm-gravacao-vista", "1"); } catch { /* sem armazenamento */ }
+      if (f.length || primeira) setTela((t) => t || "permissoes");
+    })();
+  }, []);
   useEffect(() => { void api<{ online: boolean }>("/eu").then((r) => { if (r.online) setOnline(true); }).catch(() => undefined); }, []);
 
   const ficarOnline = async () => {
     setDialogo(""); setErro("");
     try {
+      const g = await api<ConfigGravacao>("/gravacao/config").catch(() => null);
+      if ((await permissoesNativas.faltando(g)).length) { setTela("permissoes"); setErro("Libere as permissões (inclusive microfone e câmera) para ficar online."); return; }
       const p = posicao ?? await posicaoAgora();
       await api("/online", { corpo: p });
       setPosicao(p); ultimoEnvio.current = Date.now(); setOnline(true);

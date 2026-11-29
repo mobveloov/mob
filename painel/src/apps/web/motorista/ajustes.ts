@@ -14,7 +14,7 @@ export interface Ajustes {
   tema: Tema; navegador: Navegador; prioritarias: boolean; flutuante: boolean; vibrar: boolean; insistente: boolean; voz: boolean; sons: Sons; volume: boolean; esconderGanhos: boolean; manterTela: boolean; gravar: boolean; gravarVideo: boolean; gravarSoWifi: boolean;
 }
 
-const PADRAO: Ajustes = { tema: "sistema", navegador: "nativo", prioritarias: true, flutuante: true, vibrar: true, insistente: true, voz: true, sons: "xperia", volume: true, esconderGanhos: false, manterTela: true, gravar: true, gravarVideo: false, gravarSoWifi: true };
+const PADRAO: Ajustes = { tema: "sistema", navegador: "nativo", prioritarias: true, flutuante: true, vibrar: true, insistente: true, voz: true, sons: "xperia", volume: true, esconderGanhos: false, manterTela: true, gravar: true, gravarVideo: true, gravarSoWifi: true };
 const CHAVE = "motorista-ajustes";
 
 function carregar(): Ajustes {

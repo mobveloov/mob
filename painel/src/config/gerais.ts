@@ -70,7 +70,7 @@ export const GERAIS_PADRAO: ConfigGerais = {
     descontarCupomNoToque: true, botaoPanico: true, mapaNavegacao: true, distanciaRecalculo: 150,
     mensagensRapidas: ["Estou a caminho!", "Cheguei no local", "Aguarde na frente, por favor.", "Bom dia", "Boa tarde", "Boa noite"],
     documentos: DOCS_PADRAO, diasSemContatoApp: 7, raioPanicoKm: 3, duracaoPanicoMin: 30, contraofertaSegundos: 60, reofertaMinutos: 2,
-    gravacao: { ativa: true, obrigatoria: false, video: false, dias: 90, diasRetidas: 365, diasNoAparelho: 3 },
+    gravacao: { ativa: true, obrigatoria: false, video: true, dias: 90, diasRetidas: 365, diasNoAparelho: 3 },
     avisosDeConduta: ["Carro limpo e organizado", "Ambiente agradável e cheiroso", "Não fume", "Atenção ao trânsito", "Não use o celular ao dirigir", "Seja respeitoso com todos", "Atendimento gentil faz a diferença"],
     problemasNaCorrida: ["Passageiro difícil ou agressivo", "Endereço errado ou local perigoso", "Problema no veículo", "Problema no aplicativo", "Cobrança ou pagamento", "Outro problema"],
   },

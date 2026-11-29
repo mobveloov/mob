@@ -329,9 +329,11 @@ interface PluginFlutuante { permissoes?(): Promise<Permissoes>; abrir?(o: { tipo
 const FlutuanteNativo = registerPlugin<PluginFlutuante>("Flutuante");
 
 /** Situação das permissões do Android que o motorista precisa para receber corrida com o app minimizado ou a tela bloqueada. */
-export interface Permissoes { sobrePosicao: boolean; notificacoes: boolean; bateria: boolean; localizacao: boolean; localizacaoSempre: boolean; telaCheia: boolean; fabricante: string; sdk: number }
+export interface Permissoes { sobrePosicao: boolean; notificacoes: boolean; bateria: boolean; localizacao: boolean; localizacaoSempre: boolean; telaCheia: boolean; microfone: boolean; camera: boolean; fabricante: string; sdk: number }
 /** As essenciais: sem elas o motorista não fica online (no APK). */
 export const ESSENCIAIS: Array<keyof Permissoes> = ["localizacaoSempre", "notificacoes", "sobrePosicao", "bateria", "telaCheia"];
+/** As essenciais mais as da gravação, quando a empresa torna a gravação obrigatória. */
+export const essenciaisCom = (g?: { ativa: boolean; obrigatoria: boolean; video: boolean } | null): Array<keyof Permissoes> => [...ESSENCIAIS, ...(g?.ativa && g.obrigatoria ? (["microfone", ...(g.video ? ["camera" as const] : [])] as Array<keyof Permissoes>) : [])];
 export const permissoesNativas = {
   disponivel: () => nativo() && Capacitor.isPluginAvailable("Flutuante"),
   ler: async (): Promise<Permissoes | null> => { try { return permissoesNativas.disponivel() ? (await FlutuanteNativo.permissoes?.()) ?? null : null; } catch { return null; } },
@@ -340,7 +342,8 @@ export const permissoesNativas = {
   ofertaTelaCheia: async (titulo: string, texto: string) => { try { if (permissoesNativas.disponivel()) await FlutuanteNativo.ofertaTelaCheia?.({ titulo, texto }); } catch { /* sem plugin */ } },
   cancelarOferta: async () => { try { if (permissoesNativas.disponivel()) await FlutuanteNativo.cancelarOferta?.(); } catch { /* sem plugin */ } },
   /** Falta alguma permissão essencial? Devolve os nomes que faltam (vazio: pode ficar online). Fora do APK, nunca falta. */
-  faltando: async (): Promise<Array<keyof Permissoes>> => { const p = await permissoesNativas.ler(); return p ? ESSENCIAIS.filter((k) => !p[k]) : []; },
+  /** `gravacao`: regra da empresa (/gravacao/config). Gravação obrigatória exige o microfone (e a câmera, se for com vídeo). */
+  faltando: async (gravacao?: { ativa: boolean; obrigatoria: boolean; video: boolean } | null): Promise<Array<keyof Permissoes>> => { const p = await permissoesNativas.ler(); return p ? essenciaisCom(gravacao).filter((k) => !p[k]) : []; },
 };
 /** Bolinha por cima de outros apps quando o app é minimizado. Fora do APK do motorista, tudo isto não faz nada. */
 export const flutuante = {

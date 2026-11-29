@@ -110,6 +110,8 @@ public class FlutuantePlugin extends Plugin {
         boolean fina = c.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
         r.put("localizacao", fina);
         r.put("localizacaoSempre", fina && (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || c.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED));
+        r.put("microfone", c.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED);
+        r.put("camera", c.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED);
         boolean telaCheia = true;
         if (Build.VERSION.SDK_INT >= 34 && nm != null) telaCheia = nm.canUseFullScreenIntent();
         r.put("telaCheia", telaCheia);
@@ -117,6 +119,10 @@ public class FlutuantePlugin extends Plugin {
         r.put("sdk", Build.VERSION.SDK_INT);
         call.resolve(r);
     }
+
+    // Depois de negar duas vezes o Android não mostra mais o pedido: aí o app abre a tela de ajustes do aparelho.
+    private boolean pediuAntes(String k) { return getContext().getSharedPreferences("permissoes", Context.MODE_PRIVATE).getBoolean(k, false); }
+    private void marcarPedido(String k) { getContext().getSharedPreferences("permissoes", Context.MODE_PRIVATE).edit().putBoolean(k, true).apply(); }
 
     private void abrirTela(Intent i) {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -163,6 +169,18 @@ public class FlutuantePlugin extends Plugin {
                     if (Build.VERSION.SDK_INT >= 30) abrirDetalhes();
                     else if (Build.VERSION.SDK_INT >= 29) getActivity().requestPermissions(new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION}, 9103);
                     else abrirDetalhes();
+                    break;
+                case "microfone":
+                    if (c.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED && getActivity().shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO) || c.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED && !pediuAntes("microfone")) {
+                        marcarPedido("microfone");
+                        getActivity().requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 9104);
+                    } else abrirDetalhes();
+                    break;
+                case "camera":
+                    if (c.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED && getActivity().shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) || c.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED && !pediuAntes("camera")) {
+                        marcarPedido("camera");
+                        getActivity().requestPermissions(new String[]{Manifest.permission.CAMERA}, 9105);
+                    } else abrirDetalhes();
                     break;
                 case "telaCheia":
                     if (Build.VERSION.SDK_INT >= 34) abrirTela(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + c.getPackageName())));
