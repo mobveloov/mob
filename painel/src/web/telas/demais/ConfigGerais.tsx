@@ -1,6 +1,6 @@
 // Config › Gerais do App: suporte, motorista, preferências, passageiro, indicações, cancelamentos, maçaneta, banners e jurídico.
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Plus, Trash2, Upload } from "lucide-react";
 import { BandeiraDespacho } from "../grupoc/BandeiraDespacho";
 import { BandeiraAbas } from "../grupoc/BandeiraAbas";
@@ -14,6 +14,23 @@ const ABAS: Array<[Aba, string]> = [["motorista", "Motorista"], ["passageiro", "
 
 const dinheiroNum = (v: string) => Number(String(v).replace(/\./g, "").replace(",", ".")) || 0;
 const Num = ({ v, on, ...r }: { v: number; on: (n: number) => void } & Record<string, unknown>) => <input inputMode="decimal" value={String(v).replace(".", ",")} onChange={(e) => on(dinheiroNum(e.target.value))} {...r} />;
+
+interface Armaz { externo: { ligado: boolean; endpoint?: string; bucket?: string }; gravacoes: number; bytesNoServidor: number; bytesNoExterno: number; pendentesEnvio: number; comErro: number; aApagarNoExterno: number; diasNoServidor: number }
+const mb = (b: number) => (b >= 1073741824 ? `${(b / 1073741824).toFixed(2).replace(".", ",")} GB` : `${(b / 1048576).toFixed(1).replace(".", ",")} MB`);
+/** Linha de status do armazenamento externo das gravações (só números; nunca mostra chave nem segredo). */
+function StatusArmazenamento() {
+  const [a, setA] = useState<Armaz | null>(null), [erro, setErro] = useState(false);
+  useEffect(() => { fetch("/api/apps-central/gravacoes/armazenamento", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : Promise.reject())).then(setA).catch(() => setErro(true)); }, []);
+  if (erro) return <p className="sub" data-testid="armazenamento">Não foi possível ver o armazenamento agora.</p>;
+  if (!a) return <p className="sub" data-testid="armazenamento">Verificando o armazenamento...</p>;
+  return (
+    <p className="sub" data-testid="armazenamento">
+      {a.externo.ligado
+        ? <>Armazenamento externo: <b>ligado</b> ({a.externo.bucket} em {a.externo.endpoint}). No servidor: {mb(a.bytesNoServidor)}. No armazenamento externo: {mb(a.bytesNoExterno)}. Esperando envio: {a.pendentesEnvio}.{a.comErro > 0 && <> Com erro (tenta de novo sozinho): {a.comErro}.</>}</>
+        : <>Armazenamento externo: <b>desligado</b>. As gravações ficam só no disco do servidor ({mb(a.bytesNoServidor)} agora). Para ligar, veja docs/ARMAZENAMENTO_GRAVACOES.md.</>}
+    </p>
+  );
+}
 
 export function ConfigGerais() {
   const admin = useGestor();
@@ -92,12 +109,15 @@ export function ConfigGerais() {
             )}
           </Secao>
           <Secao titulo="Mensagens Rápidas (Chat)" sub="As mensagens rápidas do motorista (com o cliente e com a central) ficam na aba Motorista, no fim da lista de configurações do aplicativo."><span /></Secao>
-          <Secao titulo="Gravação das corridas" sub="O app do motorista grava o áudio da corrida para a segurança dele. O passageiro é avisado.">
+          <Secao titulo="Gravação das corridas" sub="O app grava o áudio (e o vídeo, se liberado) da corrida para a segurança de todos. O passageiro é avisado.">
             {sw(["motorista", "gravacao", "ativa"], "Gravar as corridas", "Liga a gravação de áudio nos aplicativos dos motoristas.")}
             {g.motorista.gravacao.ativa && sw(["motorista", "gravacao", "obrigatoria"], "Gravação obrigatória", "O motorista não consegue desligar a gravação.")}
             {g.motorista.gravacao.ativa && sw(["motorista", "gravacao", "video"], "Liberar gravação de vídeo", "Além do áudio, o motorista pode gravar vídeo (qualidade leve).")}
             {g.motorista.gravacao.ativa && <Campo rotulo="Dias que a cópia fica no celular do motorista"><input type="number" min={1} max={30} value={g.motorista.gravacao.diasNoAparelho} disabled={!admin} onChange={(e) => set(["motorista", "gravacao", "diasNoAparelho"], Number(e.target.value))} /></Campo>}
-            {g.motorista.gravacao.ativa && <Campo rotulo="Guardar as gravações por (dias)"><input type="number" min={1} max={3650} value={g.motorista.gravacao.dias} disabled={!admin} onChange={(e) => set(["motorista", "gravacao", "dias"], Number(e.target.value))} /></Campo>}
+            {g.motorista.gravacao.ativa && <Campo rotulo="Guardar o áudio por (dias)"><input type="number" min={1} max={3650} value={g.motorista.gravacao.dias} disabled={!admin} onChange={(e) => set(["motorista", "gravacao", "dias"], Number(e.target.value))} /></Campo>}
+            {g.motorista.gravacao.ativa && <Campo rotulo="Guardar o vídeo por (dias)"><input type="number" min={1} max={3650} value={g.motorista.gravacao.diasVideo} disabled={!admin} onChange={(e) => set(["motorista", "gravacao", "diasVideo"], Number(e.target.value))} /></Campo>}
+            {g.motorista.gravacao.ativa && <Campo rotulo="Dias no servidor antes de mandar ao armazenamento externo" dica="Depois de enviada, a cópia do disco do servidor sai após estes dias. Sem armazenamento externo ligado, não muda nada."><input type="number" min={1} max={365} value={g.motorista.gravacao.diasNoServidor} disabled={!admin} onChange={(e) => set(["motorista", "gravacao", "diasNoServidor"], Number(e.target.value))} /></Campo>}
+            {g.motorista.gravacao.ativa && admin && <StatusArmazenamento />}
             {g.motorista.gravacao.ativa && <Campo rotulo="Guardar as gravações com ocorrência por (dias)"><input type="number" min={1} max={3650} value={g.motorista.gravacao.diasRetidas} disabled={!admin} onChange={(e) => set(["motorista", "gravacao", "diasRetidas"], Number(e.target.value))} /></Campo>}
             {g.motorista.gravacao.ativa && <p className="sub">Corrida com SOS, reclamação ou cancelamento por problema fica retida sozinha por este prazo. A gravação retida com o cadeado, em Corridas › Gravações, não tem prazo.</p>}
           </Secao>

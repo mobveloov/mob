@@ -12,9 +12,10 @@ interface Gravacao {
   corridaId: string; os: string; motoristaId: string; motorista: string; passageiro: string; embarque: string; solicitadaEm: string;
   guardar: boolean; segundos: number; bytes: number; partes: Array<{ n: number; tipo: string; em: string }>; consentimento: { em: string; video: boolean };
   acessos: Array<{ em: string; por: string }>;
-  retencao: { retida: boolean; manual: boolean; por: string; em: string; motivos: Array<{ tipo: string; rotulo: string; em: string }>; excluirEm: string | null };
+  retencao: { retida: boolean; manual: boolean; por: string; em: string; motivos: Array<{ tipo: string; rotulo: string; em: string }>; excluirEm: string | null; excluirAudioEm: string | null; excluirVideoEm: string | null; temAudio: boolean; temVideo: boolean };
+  nuvem?: { audio?: { bytes: number }; video?: { bytes: number } }; nuvemErro?: { msg: string };
 }
-interface Resposta { gravacoes: Gravacao[]; config: { ativa: boolean; obrigatoria: boolean; video: boolean; dias: number; diasRetidas: number } }
+interface Resposta { gravacoes: Gravacao[]; config: { ativa: boolean; obrigatoria: boolean; video: boolean; dias: number; diasVideo: number; diasRetidas: number } }
 
 async function pedir<T>(caminho: string, corpo?: unknown): Promise<T> {
   const r = await fetch(caminho, { method: corpo === undefined ? "GET" : "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
@@ -47,6 +48,8 @@ export function CartaoGravacao({ g, onMudou }: { g: Gravacao; onMudou: () => voi
         <span>Passageiro: <b>{g.passageiro || "—"}</b></span>
         <span>{duracao(g.segundos)} · {tamanho(g.bytes)}</span>
         {video && <Selo tom="info">Vídeo</Selo>}
+        {(g.nuvem?.audio || g.nuvem?.video) && <Selo tom="info">No armazenamento externo</Selo>}
+        {g.nuvemErro && <Selo tom="alerta">Envio externo com erro, tenta de novo</Selo>}
         {g.guardar && <Selo tom="ok"><Lock size={12} /> Retida</Selo>}
         {r.motivos.map((m) => <Selo key={m.tipo} tom="alerta">Retida: {m.rotulo}</Selo>)}
       </div>
@@ -59,9 +62,11 @@ export function CartaoGravacao({ g, onMudou }: { g: Gravacao; onMudou: () => voi
           {g.guardar ? <><LockOpen size={14} /> Soltar gravação</> : <><Lock size={14} /> Reter esta gravação</>}
         </button>
       </div>
-      <small className="suave" data-testid="exclusao">
-        {g.guardar ? `Retida por ${r.por || "—"}${r.em ? ` em ${dhAno(r.em)}` : ""}. Sem prazo de exclusão até soltar.`
-          : r.excluirEm ? `Exclusão prevista em ${dhAno(r.excluirEm).slice(0, 10)}${r.motivos.length ? " (retida por ocorrência)" : ""}.` : ""}
+      <small className="suave" data-testid="exclusao" style={{ display: "grid", gap: 2 }}>
+        {g.guardar ? <span>{`Retida por ${r.por || "—"}${r.em ? ` em ${dhAno(r.em)}` : ""}. Sem prazo de exclusão até soltar.`}</span> : <>
+          {r.temAudio && <span>{r.excluirAudioEm ? `Áudio: exclusão prevista em ${dhAno(r.excluirAudioEm).slice(0, 10)}` : "Áudio: sem prazo"}{r.motivos.length ? " (retida por ocorrência)" : ""}.</span>}
+          {r.temVideo && <span>{r.excluirVideoEm ? `Vídeo: exclusão prevista em ${dhAno(r.excluirVideoEm).slice(0, 10)}` : "Vídeo: sem prazo"}{r.motivos.length ? " (retida por ocorrência)" : ""}.</span>}
+        </>}
       </small>
       <Aviso texto={erro} erro />
       {g.acessos.length > 0 && <small className="suave">Aberta {g.acessos.length}x. Última: {dhAno(g.acessos.at(-1)!.em)} por {g.acessos.at(-1)!.por}</small>}
@@ -80,10 +85,10 @@ export default function Gravacoes() {
   const lista = (dados?.gravacoes ?? []).filter((g) => (!b || `${g.os} ${g.motorista} ${g.passageiro}`.toLowerCase().includes(b)) && (filtro === "todas" || (filtro === "retidas") === g.retencao.retida));
   return (
     <div className="oc">
-      <div className="oc-topo"><div><h1>Gravações das corridas</h1><p className="suave" style={{ margin: "2px 0 0" }}>Áudio gravado pelo app do motorista durante a corrida. Cada abertura fica registrada.</p></div></div>
+      <div className="oc-topo"><div><h1>Gravações das corridas</h1><p className="suave" style={{ margin: "2px 0 0" }}>Áudio e vídeo gravados pelos apps durante a corrida. Cada abertura fica registrada.</p></div></div>
       <Aviso texto={erro} erro />
       {dados && !dados.config.ativa && <Aviso texto="A gravação está desligada em Configurações › Gerais › Regras do motorista." erro />}
-      {dados?.config.ativa && <p className="suave">Guardadas por {dados.config.dias} dias. As retidas com o cadeado nunca são apagadas, e as de corrida com SOS, reclamação ou cancelamento por problema ficam retidas sozinhas por {dados.config.diasRetidas} dias. Gravação {dados.config.obrigatoria ? "obrigatória" : "opcional para o motorista"}.</p>}
+      {dados?.config.ativa && <p className="suave">O áudio fica guardado por {dados.config.dias} dias e o vídeo por {dados.config.diasVideo} dias. As retidas com o cadeado nunca são apagadas, e as de corrida com SOS, reclamação ou cancelamento por problema ficam retidas sozinhas por {dados.config.diasRetidas} dias. Gravação {dados.config.obrigatoria ? "obrigatória" : "opcional para o motorista"}.</p>}
       <div className="oc-card oc-fila"><input style={{ maxWidth: 320 }} placeholder="Buscar por OS, motorista ou passageiro" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar gravação" />
         <select value={filtro} onChange={(e) => setFiltro(e.target.value as typeof filtro)} aria-label="Filtrar por retenção">
           <option value="todas">Todas</option><option value="retidas">Retidas</option><option value="nao">Não retidas</option>

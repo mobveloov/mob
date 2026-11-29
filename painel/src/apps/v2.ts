@@ -16,7 +16,7 @@ import { alterarCampos, listar } from "../cadastros/armazem.ts";
 import { alterarCorrida, estimarPreco, listarProprias, type Ponto } from "../corridas/index.ts";
 import { buscarCep, cidadesAtendidas, completarPonto, rota } from "../enderecos/index.ts";
 import { exigirPapel } from "../servidor/sessao.ts";
-import { abrirCompleta, abrirParte, configGravacao, gravacoesComRetencao, marcarParaGuardar, salvarParte } from "./gravacoes.ts";
+import { abrirCompleta, abrirParte, armazenamentoDasGravacoes, configGravacao, gravacoesComRetencao, marcarParaGuardar, salvarParte } from "./gravacoes.ts";
 import { agoraBr, arred, normal } from "../servidor/util.ts";
 import { extraDaCategoria } from "../config/categorias.ts";
 import { arquivoDoBanner, gerais as geraisDoPainel, termos as termosDoPainel } from "../config/gerais.ts";
@@ -519,9 +519,14 @@ rotasV2Central.get("/gravacoes", exigirPapel("admin"), ok((req, res) => {
   });
   res.json({ gravacoes, config: configGravacao(e) });
 }));
+// Armazenamento das gravações (disco do servidor e armazenamento externo): só números, nunca a chave nem o segredo.
+rotasV2Central.get("/gravacoes/armazenamento", exigirPapel("admin"), ok((req, res) => res.json(armazenamentoDasGravacoes(emC(req)))));
 rotasV2Central.get("/gravacoes/:corrida/completa", exigirPapel("admin"), ok((req, res) => {
-  const a = abrirCompleta(emC(req), req.params.corrida, req.ctx!.usuario.email);
+  const tipo = req.query.tipo === "audio" || req.query.tipo === "video" ? req.query.tipo : undefined;
+  const a = abrirCompleta(emC(req), req.params.corrida, req.ctx!.usuario.email, tipo, !!req.query.baixar);
   if (!a) return res.status(404).json({ erro: "Gravação não encontrada." });
+  // Já está só no armazenamento externo: link assinado de poucos minutos (só quem é admin chega aqui).
+  if ("url" in a) { res.setHeader("Cache-Control", "no-store"); return res.redirect(302, a.url); }
   res.setHeader("Content-Type", a.mime);
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
