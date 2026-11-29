@@ -21,7 +21,7 @@ export interface ConfigGerais {
     /** Lembretes de conduta mostrados ao motorista no mapa, e assuntos do aviso de problema na corrida. */
     avisosDeConduta: string[]; problemasNaCorrida: string[];
     /** Gravação das corridas pelo app do motorista (áudio e, se liberado, vídeo) e quantos dias a central guarda. */
-    gravacao: { ativa: boolean; obrigatoria: boolean; video: boolean; dias: number; /** Dias que a cópia fica no celular do motorista depois de enviada. */ diasNoAparelho: number };
+    gravacao: { ativa: boolean; obrigatoria: boolean; video: boolean; dias: number; /** Dias que a gravação de corrida com ocorrência (SOS, reclamação, cancelamento por problema) fica no servidor. */ diasRetidas: number; /** Dias que a cópia fica no celular do motorista depois de enviada. */ diasNoAparelho: number };
     /** Dias sem nenhum contato do app para o diagnóstico mostrar APP OFF. */
     diasSemContatoApp: number;
     /** Alerta de pânico: até quantos km os motoristas próximos são avisados (0 desliga) e por quantos minutos o alerta fica valendo. */
@@ -70,7 +70,7 @@ export const GERAIS_PADRAO: ConfigGerais = {
     descontarCupomNoToque: true, botaoPanico: true, mapaNavegacao: true, distanciaRecalculo: 150,
     mensagensRapidas: ["Estou a caminho!", "Cheguei no local", "Aguarde na frente, por favor.", "Bom dia", "Boa tarde", "Boa noite"],
     documentos: DOCS_PADRAO, diasSemContatoApp: 7, raioPanicoKm: 3, duracaoPanicoMin: 30, contraofertaSegundos: 60, reofertaMinutos: 2,
-    gravacao: { ativa: true, obrigatoria: false, video: false, dias: 30, diasNoAparelho: 3 },
+    gravacao: { ativa: true, obrigatoria: false, video: false, dias: 90, diasRetidas: 365, diasNoAparelho: 3 },
     avisosDeConduta: ["Carro limpo e organizado", "Ambiente agradável e cheiroso", "Não fume", "Atenção ao trânsito", "Não use o celular ao dirigir", "Seja respeitoso com todos", "Atendimento gentil faz a diferença"],
     problemasNaCorrida: ["Passageiro difícil ou agressivo", "Endereço errado ou local perigoso", "Problema no veículo", "Problema no aplicativo", "Cobrança ou pagamento", "Outro problema"],
   },
@@ -127,7 +127,7 @@ export function sanearGerais(entrada: unknown, atual: ConfigGerais = GERAIS_PADR
       contraofertaSegundos: Math.round(numero(m.contraofertaSegundos, 60, 10, 600)),
       reofertaMinutos: Math.round(numero(m.reofertaMinutos, 2, 1, 60)),
       mensagensRapidas: lista(m.mensagensRapidas).map((x) => texto(x, 120)).filter(Boolean).slice(0, 20),
-      gravacao: (() => { const o = { ...atual.motorista.gravacao, ...((m.gravacao ?? {}) as object) } as Record<string, unknown>; const ativa = sim(o.ativa, true); return { ativa, obrigatoria: ativa && sim(o.obrigatoria), video: sim(o.video), dias: Math.round(numero(o.dias, 30, 1, 365)), diasNoAparelho: Math.round(numero(o.diasNoAparelho, 3, 1, 30)) }; })(),
+      gravacao: (() => { const o = { ...atual.motorista.gravacao, ...((m.gravacao ?? {}) as object) } as Record<string, unknown>; const ativa = sim(o.ativa, true); return { ativa, obrigatoria: ativa && sim(o.obrigatoria), video: sim(o.video), dias: Math.round(numero(o.dias, 90, 1, 3650)), diasRetidas: Math.round(numero(o.diasRetidas, 365, 1, 3650)), diasNoAparelho: Math.round(numero(o.diasNoAparelho, 3, 1, 30)) }; })(),
       avisosDeConduta: m.avisosDeConduta === undefined ? atual.motorista.avisosDeConduta : lista(m.avisosDeConduta).map((x) => texto(x, 80)).filter(Boolean).slice(0, 12),
       problemasNaCorrida: m.problemasNaCorrida === undefined ? atual.motorista.problemasNaCorrida : lista(m.problemasNaCorrida).map((x) => texto(x, 80)).filter(Boolean).slice(0, 12),
       documentos: docs.map((d) => {

@@ -6,11 +6,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { arquivo, idCorridaValido, ler, gravar } from "./armazem.ts";
+import { esquecerJson } from "../servidor/jsoncache.ts";
 import { sosDaCorrida } from "./sos.ts";
 import { gerais } from "../config/gerais.ts";
+import { cadastroPorId } from "../comum/cadastros.ts";
+import { listar } from "../cadastros/armazem.ts";
+import { listarProprias } from "../corridas/index.ts";
+import { anotar } from "../crm2/auditoria.ts";
 
-export interface ConfigGravacao { ativa: boolean; obrigatoria: boolean; video: boolean; dias: number; diasNoAparelho: number }
-export const GRAVACAO_PADRAO: ConfigGravacao = { ativa: true, obrigatoria: false, video: false, dias: 30, diasNoAparelho: 3 };
+export interface ConfigGravacao { ativa: boolean; obrigatoria: boolean; video: boolean; dias: number; diasRetidas: number; diasNoAparelho: number }
+export const GRAVACAO_PADRAO: ConfigGravacao = { ativa: true, obrigatoria: false, video: false, dias: 90, diasRetidas: 365, diasNoAparelho: 3 };
 
 /** Configuração da empresa: Configurações › Gerais › Regras do motorista (o arquivo ajustes.json › gravacao ainda vale, se existir, para quem já usava). */
 export function configGravacao(empresaId: string): ConfigGravacao {
@@ -20,13 +25,22 @@ export function configGravacao(empresaId: string): ConfigGravacao {
   const dias = Number(a.dias);
   return {
     ativa: a.ativa ?? GRAVACAO_PADRAO.ativa, obrigatoria: !!a.obrigatoria && (a.ativa ?? true), video: !!a.video,
-    dias: Number.isFinite(dias) ? Math.min(365, Math.max(1, Math.round(dias))) : GRAVACAO_PADRAO.dias,
+    dias: Number.isFinite(dias) ? Math.min(3650, Math.max(1, Math.round(dias))) : GRAVACAO_PADRAO.dias,
+    diasRetidas: Number.isFinite(Number(a.diasRetidas)) ? Math.min(3650, Math.max(1, Math.round(Number(a.diasRetidas)))) : GRAVACAO_PADRAO.diasRetidas,
     diasNoAparelho: Number.isFinite(Number(a.diasNoAparelho)) ? Math.min(30, Math.max(1, Math.round(Number(a.diasNoAparelho)))) : GRAVACAO_PADRAO.diasNoAparelho,
   };
 }
 
 export interface ParteGravacao { n: number; tipo: string; bytes: number; segundos: number; em: string }
-export interface IndiceGravacao { corridaId: string; os: string; motoristaId: string; consentimento: { em: string; video: boolean }; guardar: boolean; partes: ParteGravacao[]; acessos: Array<{ em: string; por: string }> }
+export interface MotivoRetencao { tipo: "sos" | "reclamacao" | "cancelamento_problema"; em: string }
+export interface IndiceGravacao {
+  corridaId: string; os: string; motoristaId: string; consentimento: { em: string; video: boolean };
+  /** Retida à mão (cadeado): a limpeza nunca apaga, até alguém soltar. */ guardar: boolean; guardarPor?: string; guardarEm?: string;
+  /** Retida sozinha por ocorrência na corrida (SOS, reclamação/denúncia, cancelamento por problema). */ motivos?: MotivoRetencao[];
+  /** Quem reteve e soltou, e quando. */ historico?: Array<{ em: string; por: string; acao: "reteve" | "soltou" }>;
+  partes: ParteGravacao[]; acessos: Array<{ em: string; por: string }>;
+}
+export const ROTULO_MOTIVO: Record<MotivoRetencao["tipo"], string> = { sos: "SOS na corrida", reclamacao: "Reclamação ou denúncia", cancelamento_problema: "Cancelamento por problema" };
 
 const MAX_PARTE = 12 * 1024 * 1024;
 const TIPOS: Record<string, string> = { "audio/webm": "webm", "video/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a", "video/mp4": "mp4" };
@@ -98,25 +112,73 @@ export function abrirCompleta(empresaId: string, corridaId: string, por: string)
   return { dados: Buffer.concat(blocos), mime: idx.partes[0].tipo, extensao: TIPOS[idx.partes[0].tipo] };
 }
 
-export function marcarParaGuardar(empresaId: string, corridaId: string, guardar: boolean) {
+const PROBLEMA = /problema|seguran|agress|amea[cç]|assalt|perig|acident|den[uú]nci|briga|embriag|ass[eé]dio|viol[eê]n/i;
+
+/** Ocorrências por corrida: SOS, reclamação/denúncia (cadastro de ocorrências) e cancelamento por problema. */
+function ocorrenciasDasCorridas(empresaId: string): Map<string, MotivoRetencao["tipo"][]> {
+  const m = new Map<string, MotivoRetencao["tipo"][]>();
+  const poe = (id: string, t: MotivoRetencao["tipo"]) => { const l = m.get(id) ?? []; if (!l.includes(t)) l.push(t); m.set(id, l); };
+  for (const id of sosDaCorrida(empresaId)) poe(id, "sos");
+  const corridas = listarProprias(empresaId), porOs = new Map(corridas.map((c) => [String(c.os), c.id]));
+  for (const r of listar(empresaId, cadastroPorId("ocorrencias")!)) { const id = porOs.get(String(r.os ?? "")); if (id) poe(id, "reclamacao"); }
+  for (const c of corridas) if (c.status === "cancelada" && PROBLEMA.test(String(c.motivoCancelamento ?? ""))) poe(c.id, "cancelamento_problema");
+  return m;
+}
+
+/** Grava no índice os motivos novos (a gravação "fica retida sozinha") e devolve o índice atualizado. */
+function aplicarMotivos(empresaId: string, idx: IndiceGravacao, achados: Map<string, MotivoRetencao["tipo"][]>): IndiceGravacao {
+  const novos = (achados.get(idx.corridaId) ?? []).filter((t) => !(idx.motivos ?? []).some((x) => x.tipo === t));
+  if (!novos.length) return idx;
+  const atualizado = { ...idx, motivos: [...(idx.motivos ?? []), ...novos.map((tipo) => ({ tipo, em: new Date().toISOString() }))] };
+  try { gravar(arqIndice(empresaId, idx.corridaId), atualizado); } catch { /* segue com o valor em memória */ }
+  return atualizado;
+}
+
+/** Situação da retenção: retida (à mão ou por ocorrência) e a data prevista de exclusão (null = sem prazo, retida à mão). */
+export interface SituacaoRetencao { retida: boolean; manual: boolean; por: string; em: string; motivos: Array<{ tipo: string; rotulo: string; em: string }>; excluirEm: string | null }
+export function situacaoRetencao(idx: IndiceGravacao, cfg: ConfigGravacao): SituacaoRetencao {
+  const ultima = Date.parse(idx.partes.at(-1)?.em ?? idx.consentimento.em);
+  const motivos = (idx.motivos ?? []).map((x) => ({ tipo: x.tipo, rotulo: ROTULO_MOTIVO[x.tipo], em: x.em }));
+  const dias = motivos.length ? cfg.diasRetidas : cfg.dias;
+  return { retida: idx.guardar || motivos.length > 0, manual: !!idx.guardar, por: idx.guardarPor ?? "", em: idx.guardarEm ?? "", motivos, excluirEm: idx.guardar ? null : new Date(ultima + dias * 86_400_000).toISOString() };
+}
+
+/** Retém (cadeado) ou solta a gravação. Fica no histórico do índice e na auditoria. */
+export function marcarParaGuardar(empresaId: string, corridaId: string, guardar: boolean, por = "painel") {
   const lido = ler<IndiceGravacao | null>(arqIndice(empresaId, corridaId), null);
   if (!lido) throw new Error("Gravação não encontrada.");
   const idx = structuredClone(lido);
+  if (!!idx.guardar === guardar) return idx;
+  const em = new Date().toISOString();
   idx.guardar = guardar;
+  idx.guardarPor = guardar ? por.slice(0, 120) : ""; idx.guardarEm = guardar ? em : "";
+  idx.historico = [...(idx.historico ?? []), { em, por: por.slice(0, 120), acao: (guardar ? "reteve" : "soltou") as "reteve" | "soltou" }].slice(-100);
   gravar(arqIndice(empresaId, corridaId), idx);
+  try { anotar(empresaId, por.slice(0, 120), { entidade: "gravacao", entidade_id: corridaId, entidade_nome: `OS ${idx.os}`, acao: guardar ? "reteve" : "soltou", campos: ["guardar"], antigo: { guardar: !guardar }, novo: { guardar } }); } catch { /* auditoria é um extra */ }
   return idx;
 }
 
-/** Apaga as gravações mais velhas que o prazo da empresa, menos as de corrida com SOS/ocorrência ou marcadas para guardar. */
+/**
+ * Apaga as gravações mais velhas que o prazo da empresa. Nunca apaga a retida à mão (cadeado), e a de corrida com ocorrência
+ * (SOS, reclamação/denúncia, cancelamento por problema) só depois do prazo das retidas (padrão 1 ano).
+ */
 export function limparGravacoes(empresaId: string, agora = Date.now()): number {
-  const limite = agora - configGravacao(empresaId).dias * 86_400_000;
-  const comOcorrencia = sosDaCorrida(empresaId);
+  const cfg = configGravacao(empresaId);
+  const achados = ocorrenciasDasCorridas(empresaId);
   let apagadas = 0;
-  for (const idx of listarGravacoes(empresaId)) {
-    const ultima = Date.parse(idx.partes.at(-1)?.em ?? idx.consentimento.em);
-    if (idx.guardar || comOcorrencia.has(idx.corridaId) || !(ultima < limite)) continue;
+  for (const bruto of listarGravacoes(empresaId)) {
+    const idx = aplicarMotivos(empresaId, bruto, achados);
+    const sit = situacaoRetencao(idx, cfg);
+    if (sit.excluirEm === null || !(Date.parse(sit.excluirEm) < agora)) continue;
     fs.rmSync(pasta(empresaId, idx.corridaId), { recursive: true, force: true });
+    esquecerJson(arqIndice(empresaId, idx.corridaId));
     apagadas++;
   }
   return apagadas;
+}
+
+/** Lista para o painel: já com os motivos de ocorrência aplicados e a situação da retenção de cada uma. */
+export function gravacoesComRetencao(empresaId: string, corridaId?: string) {
+  const cfg = configGravacao(empresaId), achados = ocorrenciasDasCorridas(empresaId);
+  return listarGravacoes(empresaId, corridaId).map((g) => { const idx = aplicarMotivos(empresaId, g, achados); return { ...idx, retencao: situacaoRetencao(idx, cfg) }; });
 }

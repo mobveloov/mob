@@ -16,7 +16,7 @@ import { alterarCampos, listar } from "../cadastros/armazem.ts";
 import { alterarCorrida, estimarPreco, listarProprias, type Ponto } from "../corridas/index.ts";
 import { buscarCep, cidadesAtendidas, completarPonto, rota } from "../enderecos/index.ts";
 import { exigirPapel } from "../servidor/sessao.ts";
-import { abrirCompleta, abrirParte, configGravacao, listarGravacoes, marcarParaGuardar, salvarParte } from "./gravacoes.ts";
+import { abrirCompleta, abrirParte, configGravacao, gravacoesComRetencao, marcarParaGuardar, salvarParte } from "./gravacoes.ts";
 import { agoraBr, arred, normal } from "../servidor/util.ts";
 import { extraDaCategoria } from "../config/categorias.ts";
 import { arquivoDoBanner, gerais as geraisDoPainel, termos as termosDoPainel } from "../config/gerais.ts";
@@ -513,7 +513,7 @@ rotasV2Central.get("/pessoas/:telefone", ok((req, res) => {
 rotasV2Central.get("/gravacoes", exigirPapel("admin"), ok((req, res) => {
   const e = emC(req), nomes = new Map(listar(e, cadastroPorId("motoristas")!).map((m) => [m.id, String(m.nome ?? "")]));
   const corridas = new Map(listarProprias(e).map((c) => [c.id, c]));
-  const gravacoes = listarGravacoes(e, req.query.corrida ? String(req.query.corrida) : undefined).map((g) => {
+  const gravacoes = gravacoesComRetencao(e, req.query.corrida ? String(req.query.corrida) : undefined).map((g) => {
     const c = corridas.get(g.corridaId);
     return { ...g, motorista: nomes.get(g.motoristaId) ?? c?.motorista ?? "", passageiro: c?.passageiro.nome ?? "", embarque: c?.embarque.texto ?? "", solicitadaEm: c?.solicitadaEm ?? "", segundos: g.partes.reduce((t, p) => t + p.segundos, 0), bytes: g.partes.reduce((t, p) => t + p.bytes, 0) };
   });
@@ -532,7 +532,7 @@ rotasV2Central.get("/gravacoes/:corrida/:parte", exigirPapel("admin"), ok((req, 
   const a = abrirParte(emC(req), req.params.corrida, Number(req.params.parte), req.ctx!.usuario.email);
   return enviarArquivo(res, a ? { caminho: a.caminho, mime: a.mime } : null, false);
 }));
-rotasV2Central.post("/gravacoes/:corrida/guardar", exigirPapel("admin"), ok((req, res) => res.json({ gravacao: marcarParaGuardar(emC(req), req.params.corrida, req.body?.guardar !== false) })));
+rotasV2Central.post("/gravacoes/:corrida/guardar", exigirPapel("admin"), ok((req, res) => res.json({ gravacao: marcarParaGuardar(emC(req), req.params.corrida, req.body?.guardar !== false, req.ctx!.usuario.email) })));
 
 rotasV2Central.post("/aprovacoes/:id/aprovar", exigirPapel("admin", "operador"), ok((req, res) => {
   const e = emC(req);

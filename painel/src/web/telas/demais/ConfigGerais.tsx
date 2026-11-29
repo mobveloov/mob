@@ -97,7 +97,9 @@ export function ConfigGerais() {
             {g.motorista.gravacao.ativa && sw(["motorista", "gravacao", "obrigatoria"], "Gravação obrigatória", "O motorista não consegue desligar a gravação.")}
             {g.motorista.gravacao.ativa && sw(["motorista", "gravacao", "video"], "Liberar gravação de vídeo", "Além do áudio, o motorista pode gravar vídeo (qualidade leve).")}
             {g.motorista.gravacao.ativa && <Campo rotulo="Dias que a cópia fica no celular do motorista"><input type="number" min={1} max={30} value={g.motorista.gravacao.diasNoAparelho} disabled={!admin} onChange={(e) => set(["motorista", "gravacao", "diasNoAparelho"], Number(e.target.value))} /></Campo>}
-            {g.motorista.gravacao.ativa && <Campo rotulo="Guardar as gravações por (dias)"><input type="number" min={1} max={365} value={g.motorista.gravacao.dias} disabled={!admin} onChange={(e) => set(["motorista", "gravacao", "dias"], Number(e.target.value))} /></Campo>}
+            {g.motorista.gravacao.ativa && <Campo rotulo="Guardar as gravações por (dias)"><input type="number" min={1} max={3650} value={g.motorista.gravacao.dias} disabled={!admin} onChange={(e) => set(["motorista", "gravacao", "dias"], Number(e.target.value))} /></Campo>}
+            {g.motorista.gravacao.ativa && <Campo rotulo="Guardar as gravações com ocorrência por (dias)"><input type="number" min={1} max={3650} value={g.motorista.gravacao.diasRetidas} disabled={!admin} onChange={(e) => set(["motorista", "gravacao", "diasRetidas"], Number(e.target.value))} /></Campo>}
+            {g.motorista.gravacao.ativa && <p className="sub">Corrida com SOS, reclamação ou cancelamento por problema fica retida sozinha por este prazo. A gravação retida com o cadeado, em Corridas › Gravações, não tem prazo.</p>}
           </Secao>
           <Secao titulo="Chamadas e negociação" sub="Tempos das ofertas de corrida para o motorista.">
             <Campo rotulo="Validade da contra-oferta do motorista (segundos)"><input type="number" min={10} max={600} value={g.motorista.contraofertaSegundos} disabled={!admin} onChange={(e) => set(["motorista", "contraofertaSegundos"], Number(e.target.value))} /></Campo>

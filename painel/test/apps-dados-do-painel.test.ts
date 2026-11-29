@@ -144,9 +144,9 @@ test("editar a rota no meio da corrida segue o painel (Passageiro pode editar ro
 
 test("gravação das corridas segue o painel (Regras do motorista)", async () => {
   const tm = await entrar("motorista", "11900000002");
-  assert.deepEqual((await chamar("GET", `${API}/gravacao/config`, undefined, tm)).corpo, { ativa: true, obrigatoria: false, video: false, dias: 30, diasNoAparelho: 3 });
+  assert.deepEqual((await chamar("GET", `${API}/gravacao/config`, undefined, tm)).corpo, { ativa: true, obrigatoria: false, video: false, dias: 90, diasRetidas: 365, diasNoAparelho: 3 });
   salvarGerais(E.id, { motorista: { gravacao: { ativa: true, obrigatoria: true, video: true, dias: 10 } } });
-  assert.deepEqual((await chamar("GET", `${API}/gravacao/config`, undefined, tm)).corpo, { ativa: true, obrigatoria: true, video: true, dias: 10, diasNoAparelho: 3 });
+  assert.deepEqual((await chamar("GET", `${API}/gravacao/config`, undefined, tm)).corpo, { ativa: true, obrigatoria: true, video: true, dias: 10, diasRetidas: 365, diasNoAparelho: 3 });
   salvarGerais(E.id, { motorista: { gravacao: { ativa: false } } });
   assert.equal((await chamar("GET", `${API}/gravacao/config`, undefined, tm)).corpo.obrigatoria, false);
 });
