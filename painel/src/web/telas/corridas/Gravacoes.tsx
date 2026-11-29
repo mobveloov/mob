@@ -2,7 +2,7 @@
 // Só o administrador vê. Cada vez que alguém abre uma gravação, o servidor registra quem foi (aparece no fim do cartão).
 // Servidor: /api/apps-central/gravacoes (lista), /gravacoes/:corrida/completa (toca ou baixa), /gravacoes/:corrida/guardar.
 import { useState } from "react";
-import { Download, Pin, PinOff } from "lucide-react";
+import { Download, Lock, LockOpen } from "lucide-react";
 import { Aviso, Janela, Selo, Vazio, dhAno, msgErro, useDados } from "./comum";
 import { useAdmin } from "./pagamentos-comum";
 import "./corridas.css";
@@ -12,8 +12,9 @@ interface Gravacao {
   corridaId: string; os: string; motoristaId: string; motorista: string; passageiro: string; embarque: string; solicitadaEm: string;
   guardar: boolean; segundos: number; bytes: number; partes: Array<{ n: number; tipo: string; em: string }>; consentimento: { em: string; video: boolean };
   acessos: Array<{ em: string; por: string }>;
+  retencao: { retida: boolean; manual: boolean; por: string; em: string; motivos: Array<{ tipo: string; rotulo: string; em: string }>; excluirEm: string | null };
 }
-interface Resposta { gravacoes: Gravacao[]; config: { ativa: boolean; obrigatoria: boolean; video: boolean; dias: number } }
+interface Resposta { gravacoes: Gravacao[]; config: { ativa: boolean; obrigatoria: boolean; video: boolean; dias: number; diasRetidas: number } }
 
 async function pedir<T>(caminho: string, corpo?: unknown): Promise<T> {
   const r = await fetch(caminho, { method: corpo === undefined ? "GET" : "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
@@ -31,7 +32,12 @@ export function CartaoGravacao({ g, onMudou }: { g: Gravacao; onMudou: () => voi
   const [aberto, setAberto] = useState(false); // só pede o arquivo (e registra o acesso) quando a pessoa aperta Ouvir
   const url = `${BASE}/${encodeURIComponent(g.corridaId)}/completa`;
   const video = g.consentimento.video || g.partes[0]?.tipo.startsWith("video");
-  const guardar = async () => { setErro(null); try { await pedir(`${BASE}/${encodeURIComponent(g.corridaId)}/guardar`, { guardar: !g.guardar }); onMudou(); } catch (e) { setErro(msgErro(e)); } };
+  const reter = async () => {
+    if (g.guardar && !confirm(`Soltar a gravação da OS ${g.os}? Ela volta a ser apagada automaticamente no prazo.`)) return;
+    setErro(null);
+    try { await pedir(`${BASE}/${encodeURIComponent(g.corridaId)}/guardar`, { guardar: !g.guardar }); onMudou(); } catch (e) { setErro(msgErro(e)); }
+  };
+  const r = g.retencao;
   return (
     <div className="oc-card" style={{ display: "grid", gap: 8 }}>
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
@@ -41,15 +47,22 @@ export function CartaoGravacao({ g, onMudou }: { g: Gravacao; onMudou: () => voi
         <span>Passageiro: <b>{g.passageiro || "—"}</b></span>
         <span>{duracao(g.segundos)} · {tamanho(g.bytes)}</span>
         {video && <Selo tom="info">Vídeo</Selo>}
-        {g.guardar && <Selo tom="ok">Guardada</Selo>}
+        {g.guardar && <Selo tom="ok"><Lock size={12} /> Retida</Selo>}
+        {r.motivos.map((m) => <Selo key={m.tipo} tom="alerta">Retida: {m.rotulo}</Selo>)}
       </div>
       {aberto
         ? (video ? <video controls autoPlay src={url} style={{ maxWidth: "100%", maxHeight: 320 }} /> : <audio controls autoPlay src={url} style={{ width: "100%" }} />)
         : <div><button className="oc-btn ok" onClick={() => setAberto(true)}>Ouvir gravação</button></div>}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <a className="oc-btn" href={`${url}?baixar=1`} download><Download size={14} /> Baixar</a>
-        <button className="oc-btn" onClick={() => void guardar()}>{g.guardar ? <><PinOff size={14} /> Soltar (apagar no prazo)</> : <><Pin size={14} /> Guardar sem prazo</>}</button>
+        <button className="oc-btn" onClick={() => void reter()} aria-pressed={g.guardar} title="Retida, a limpeza automática nunca apaga esta gravação, até alguém soltar">
+          {g.guardar ? <><LockOpen size={14} /> Soltar gravação</> : <><Lock size={14} /> Reter esta gravação</>}
+        </button>
       </div>
+      <small className="suave" data-testid="exclusao">
+        {g.guardar ? `Retida por ${r.por || "—"}${r.em ? ` em ${dhAno(r.em)}` : ""}. Sem prazo de exclusão até soltar.`
+          : r.excluirEm ? `Exclusão prevista em ${dhAno(r.excluirEm).slice(0, 10)}${r.motivos.length ? " (retida por ocorrência)" : ""}.` : ""}
+      </small>
       <Aviso texto={erro} erro />
       {g.acessos.length > 0 && <small className="suave">Aberta {g.acessos.length}x. Última: {dhAno(g.acessos.at(-1)!.em)} por {g.acessos.at(-1)!.por}</small>}
     </div>
@@ -60,17 +73,21 @@ export function CartaoGravacao({ g, onMudou }: { g: Gravacao; onMudou: () => voi
 export default function Gravacoes() {
   const admin = useAdmin();
   const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState<"todas" | "retidas" | "nao">("todas");
   const { dados, erro, carregando, recarregar } = useDados<Resposta>(() => pedir<Resposta>(BASE), []);
   if (!admin) return <div className="oc"><p className="oc-vazio">Só o administrador pode ver as gravações.</p></div>;
   const b = busca.trim().toLowerCase();
-  const lista = (dados?.gravacoes ?? []).filter((g) => !b || `${g.os} ${g.motorista} ${g.passageiro}`.toLowerCase().includes(b));
+  const lista = (dados?.gravacoes ?? []).filter((g) => (!b || `${g.os} ${g.motorista} ${g.passageiro}`.toLowerCase().includes(b)) && (filtro === "todas" || (filtro === "retidas") === g.retencao.retida));
   return (
     <div className="oc">
       <div className="oc-topo"><div><h1>Gravações das corridas</h1><p className="suave" style={{ margin: "2px 0 0" }}>Áudio gravado pelo app do motorista durante a corrida. Cada abertura fica registrada.</p></div></div>
       <Aviso texto={erro} erro />
       {dados && !dados.config.ativa && <Aviso texto="A gravação está desligada em Configurações › Gerais › Regras do motorista." erro />}
-      {dados?.config.ativa && <p className="suave">Guardadas por {dados.config.dias} dias; as marcadas com “Guardar” e as de corrida com SOS não são apagadas. Gravação {dados.config.obrigatoria ? "obrigatória" : "opcional para o motorista"}.</p>}
-      <div className="oc-card oc-fila"><input style={{ maxWidth: 320 }} placeholder="Buscar por OS, motorista ou passageiro" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar gravação" /></div>
+      {dados?.config.ativa && <p className="suave">Guardadas por {dados.config.dias} dias. As retidas com o cadeado nunca são apagadas, e as de corrida com SOS, reclamação ou cancelamento por problema ficam retidas sozinhas por {dados.config.diasRetidas} dias. Gravação {dados.config.obrigatoria ? "obrigatória" : "opcional para o motorista"}.</p>}
+      <div className="oc-card oc-fila"><input style={{ maxWidth: 320 }} placeholder="Buscar por OS, motorista ou passageiro" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar gravação" />
+        <select value={filtro} onChange={(e) => setFiltro(e.target.value as typeof filtro)} aria-label="Filtrar por retenção">
+          <option value="todas">Todas</option><option value="retidas">Retidas</option><option value="nao">Não retidas</option>
+        </select></div>
       {carregando && !dados && <p className="oc-vazio">Carregando...</p>}
       {dados && !lista.length && <Vazio>Nenhuma gravação ainda. Elas aparecem aqui quando o motorista grava uma corrida.</Vazio>}
       <div style={{ display: "grid", gap: 10 }}>{lista.map((g) => <CartaoGravacao key={g.corridaId} g={g} onMudou={recarregar} />)}</div>

@@ -88,3 +88,22 @@ test("Voltar ao padrão remove o arquivo", async () => {
   assert.equal((await publica("passageiro")).corpo.url, null);
   assert.equal((await publica("motorista")).corpo.url !== null, true);
 });
+
+test("tempo da abertura: padrão 2,5, grava na personalização (mín 1, máx 8) e a rota pública devolve `segundos`", async () => {
+  const P = await import("../src/config/personalizacao.ts");
+  const PM = await import("../src/config/personalizacao-motorista.ts");
+  assert.equal((await publica("passageiro")).corpo.segundos, 2.5);
+  assert.equal((await publica("motorista")).corpo.segundos, 2.5);
+  const base0 = (P as any).personalizacao(E.id);
+  (P as any).salvarPersonalizacao(E.id, { ...base0, aberturaSegundos: 4 });
+  assert.equal((await publica("passageiro")).corpo.segundos, 4);
+  assert.equal((await publica("motorista")).corpo.segundos, 2.5, "o motorista tem o próprio valor");
+  (P as any).salvarPersonalizacao(E.id, { ...base0, aberturaSegundos: 99 });
+  assert.equal((await publica("passageiro")).corpo.segundos, 8);
+  (P as any).salvarPersonalizacao(E.id, { ...base0, aberturaSegundos: -3 });
+  assert.equal((await publica("passageiro")).corpo.segundos, 1);
+  const m0 = (PM as any).personalizacaoMotorista(E.id);
+  (PM as any).salvarPersonalizacaoMotorista(E.id, { ...m0, aberturaSegundos: 6 });
+  assert.equal((await publica("motorista")).corpo.segundos, 6);
+  assert.equal(dadosParaOAppMotorista(E.id).abertura?.segundos ?? 6, 6);
+});

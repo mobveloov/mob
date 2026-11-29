@@ -29,7 +29,7 @@ Teste: `scripts/teste/gravacao-e2e.mjs` (servidor de teste real, Chromium com mi
 
 Medido: áudio 138 809 B em 71 s; vídeo+áudio 1 818 905 B em 71 s (imagem falsa com movimento constante: câmera real parada costuma pesar menos).
 
-GB por mês = corridas por dia × minutos por corrida × MB por minuto × 30 ÷ 1024 (a empresa guarda por `dias`, padrão 30, então o espaço em uso ≈ 1 mês).
+GB por mês = corridas por dia × minutos por corrida × MB por minuto × 30 ÷ 1024 (a empresa guarda por `dias` (padrão agora 90; ocorrências 365), então o espaço em uso ≈ 3 meses de gravações — multiplique o GB/mês por 3 (ou pelo prazo)).
 
 Exemplos com corrida de 20 min:
 | Corridas/dia | Só áudio | Áudio + vídeo |

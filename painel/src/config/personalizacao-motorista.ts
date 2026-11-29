@@ -5,7 +5,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import * as D from "../servidor/dados.ts";
-import { aberturaDoApp } from "./abertura.ts";
+import { aberturaDoApp, sanearSegundosAbertura } from "./abertura.ts";
 import { marca } from "../servidor/dados.ts";
 import { TIPO_VEICULO, VEICULOS_MAPA, type VeiculoMapa } from "../comum/icone-carro.ts";
 import { gravarConfig, lerConfig, texto, umDe } from "./armazem.ts";
@@ -24,7 +24,7 @@ const ARQUIVO = /^personalizacaoMarcaMotorista\.(png|jpg)$/;
 export interface PersonalizacaoMotorista {
   nome: string; corPrincipal: string; tema: (typeof TEMAS)[number]; veiculoMapa: VeiculoMapa; marca: (typeof MARCAS_MOTORISTA)[number]; imagemMarca: string;
   estiloTela: (typeof ESTILOS_TELA)[number]; recursos: Array<{ id: IdRecursoMotorista; visivel: boolean }>;
-  /** Voz do app (gerada no servidor): ligada, motor, voz e velocidade. */ voz: VozApp;
+  /** Voz do app (gerada no servidor): ligada, motor, voz e velocidade. */ voz: VozApp; aberturaSegundos: number;
 }
 export interface PersonalizacaoMotoristaVista extends PersonalizacaoMotorista { imagemMarcaUrl: string }
 
@@ -38,7 +38,7 @@ export function sanearPersonalizacaoMotorista(e: unknown, nomePadrao = "", corPa
     tema: umDe(o.tema, TEMAS, "sistema"), veiculoMapa: umDe(o.veiculoMapa, VEICULOS_MAPA, "realista"), marca: umDe(o.marca, MARCAS_MOTORISTA, "texto"),
     imagemMarca: typeof o.imagemMarca === "string" && ARQUIVO.test(o.imagemMarca) ? o.imagemMarca : "", estiloTela: umDe(o.estiloTela, ESTILOS_TELA, "flutuante"),
     recursos: RECURSOS_MOTORISTA.map((id) => ({ id, visivel: RECURSOS_FIXOS.includes(id) ? true : pedidos.get(id) ?? true })),
-    voz: sanearVoz(o.voz),
+    voz: sanearVoz(o.voz), aberturaSegundos: sanearSegundosAbertura(o.aberturaSegundos),
   };
 }
 

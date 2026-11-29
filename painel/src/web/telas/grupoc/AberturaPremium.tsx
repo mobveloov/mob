@@ -55,7 +55,7 @@ function SecaoVoz({ app, voz, aoMudar }: { app: "passageiro" | "motorista"; voz:
 }
 
 /** `premium`: a tela de fora lê dali os comandos para gravar/desfazer os Recursos Premium junto com o seu "Salvar alterações". */
-export function SecaoAberturaPremium({ app, premium, voz, aoMudarVoz }: { app: "passageiro" | "motorista"; premium: MutableRefObject<ComandosAba | null>; voz?: VozApp; aoMudarVoz?: (v: VozApp) => void }) {
+export function SecaoAberturaPremium({ app, premium, voz, aoMudarVoz, segundos, aoMudarSegundos }: { app: "passageiro" | "motorista"; premium: MutableRefObject<ComandosAba | null>; voz?: VozApp; aoMudarVoz?: (v: VozApp) => void; segundos?: number; aoMudarSegundos?: (s: number) => void }) {
   const admin = useAdmin();
   const [ab, setAb] = useState<Abertura | undefined>(undefined);
   const [msg, setMsg] = useState<{ erro?: string; ok?: string } | null>(null);
@@ -81,6 +81,14 @@ export function SecaoAberturaPremium({ app, premium, voz, aoMudarVoz }: { app: "
         <p className="sub">Tela que aparece assim que o app do {app} abre. Formato PNG, JPG ou WEBP, até 8 MB. Salva em WebP. Em pé (retrato) fica melhor.</p>
         <Aviso erro={msg?.erro} ok={msg?.ok} />
         {ab ? <img src={ab.url} alt={`Imagem de abertura do app do ${app}`} style={{ maxHeight: 360, maxWidth: "100%", borderRadius: 12, display: "block", margin: "8px 0" }} /> : <p className="sub">{ab === undefined ? "Carregando…" : "Sem imagem enviada: o app usa a abertura padrão."}</p>}
+        {aoMudarSegundos && (
+          <div className="dm-linha" style={{ marginTop: 8 }}>
+            <label>Tempo da imagem de abertura (segundos)<br />
+              <input type="number" min={1} max={8} step={0.5} value={segundos ?? 2.5} disabled={!admin} data-testid="abertura-segundos"
+                onChange={(e) => aoMudarSegundos(Math.min(8, Math.max(1, Number(e.target.value) || 2.5)))} style={{ width: 90 }} /></label>
+            <span className="sub">De 1 a 8 s. Vale depois de "Salvar alterações".</span>
+          </div>
+        )}
         {admin && (
           <div className="dm-linha">
             <label className="botao"><Upload size={14} /> {ab ? "Trocar imagem" : "Enviar imagem"}<input type="file" accept="image/png,image/jpeg,image/webp" hidden disabled={enviando} onChange={(e) => { void enviar(e.target.files?.[0]); e.target.value = ""; }} /></label>

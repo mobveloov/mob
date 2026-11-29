@@ -108,9 +108,9 @@ test("operador: a aba só aparece se o cargo mínimo da tela deixa; entrada sem 
   assert.ok(entradas("gestor").some((e) => e.id === "ultimo-boleto"));
   // Grupo sem entrada permitida some.
   assert.ok(!menuLateral(funcoesDoCargo("operador")).some((g) => g.id === "cobranca"));
-  // Equipe e filiais: o gestor vê só Filiais; ela vira a primeira aba e abre sem parâmetro.
+  // Equipe, filiais e cidades: o gestor vê só Filiais; ela vira a primeira aba e abre sem parâmetro.
   const eq = entradas("gestor").find((e) => e.id === "equipe")!;
-  assert.deepEqual(eq.abas.map((x) => x.id), ["filiais"]);
+  assert.deepEqual(eq.abas.map((x) => x.id), ["filiais", "cidades"]);
   assert.equal(eq.abas[0].rota, eq.rota);
 });
 
@@ -126,8 +126,8 @@ test("módulo desligado esconde a aba, e a entrada some quando não sobra nenhum
     for (const id of m.funcoes) assert.ok(!vis.includes(id), `${m.id}: ${id} continua visível`);
     for (const e of menuLateral(sem).flatMap((g) => g.entradas)) assert.ok(e.abas.length > 0);
   }
-  // Filiais desligado: a entrada "Equipe e filiais" fica só com a equipe.
-  const semFiliais = menuLateral(todas.filter((f) => f.id !== "filiais")).flatMap((g) => g.entradas).find((e) => e.id === "equipe")!;
+  // Filiais desligado: a entrada "Equipe, filiais e cidades" fica só com a equipe.
+  const semFiliais = menuLateral(todas.filter((f) => f.id !== "filiais" && f.id !== "cidades")).flatMap((g) => g.entradas).find((e) => e.id === "equipe")!;
   assert.deepEqual(semFiliais.abas.map((x) => x.id), ["equipe"]);
   // Módulos de apps e de totem desligados: Apps ainda tem a personalização do passageiro e do motorista...
   const semApps = todas.filter((f) => !["apps", "documentos", "totem", "app-totem"].includes(f.id));
@@ -153,7 +153,7 @@ test("busca: acha o nome novo (entrada e aba) e os nomes antigos, e leva à aba 
   }
   // nome novo da entrada leva a todas as abas dela
   assert.ok(acha("Pagamentos").length >= 11);
-  assert.ok(acha("Equipe e filiais").some((i) => i.id === "filiais"));
+  assert.ok(acha("Equipe, filiais e cidades").some((i) => i.id === "filiais"));
   assert.ok(acha("Apps motorista documentos").some((i) => i.id === "documentos"));
   assert.equal(itens.find((i) => i.id === "punicoes")!.caminho, "Cadastro > Motoristas");
   assert.equal(itens.find((i) => i.id === "cartao-transacoes")!.caminho, "Financeiro > Pagamentos > Cartão");

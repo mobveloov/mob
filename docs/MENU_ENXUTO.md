@@ -9,7 +9,7 @@ Nenhuma função foi perdida: cada tela é o mesmo componente de antes, só que 
   A primeira aba permitida abre sem parâmetro.
 - **Rotas antigas continuam abrindo.** Toda rota e todo apelido antigo (`/punicoes`, `/clientes`, `/estatisticas`...) redireciona para a entrada na aba certa, mantendo os outros parâmetros (ex.: `/historico?motorista=Ana`).
 - **Permissões:** a aba só aparece se o cargo mínimo da tela original permitir; a entrada só aparece se ao menos uma aba for permitida. O servidor continua sendo quem manda (nada mudou na API).
-- **Módulos (recursos) desligados** escondem a aba; a entrada some se não sobrar nenhuma (ex.: sem o módulo Filiais, "Equipe e filiais" fica só com a equipe).
+- **Módulos (recursos) desligados** escondem a aba; a entrada some se não sobrar nenhuma (ex.: sem o módulo Filiais, "Equipe, filiais e cidades" fica só com a equipe).
 - **Busca (Ctrl K):** uma linha por aba, com o caminho "Grupo > Entrada > Seção". Acha o nome novo (da entrada e da aba) e o nome antigo da tela (ex.: "Marca e aparência", "Personalização app motorista"), e abre na aba certa.
 - **Apps:** um item só. Ao abrir, a escolha **Passageiro | Motorista | Totem**; cada seção mostra suas abas.
 - Onde está o código: `src/comum/menu-lateral.ts` (entradas e abas), `src/web/telas/abas/EntradaAbas.tsx` (contêiner e redirecionamento),
@@ -21,7 +21,7 @@ Nenhuma função foi perdida: cada tela é o mesmo componente de antes, só que 
 | Grupo | Entrada nova (rota) | Abas (seção: aba) | Ids antigos (cada um abre com `?aba=<id>`) |
 |---|---|---|---|
 | Painel | **Painel** (`/`) | Painel | `painel` |
-| Cadastro | **Equipe e filiais** (`/equipe`) | Minha equipe; Filiais | `equipe`, `filiais` |
+| Cadastro | **Equipe, filiais e cidades** (`/equipe`) | Minha equipe; Filiais; Cidades | `equipe`, `filiais`, `cidades` |
 | Cadastro | **Motoristas** (`/motoristas`) | Motoristas; Punições; Destravar Motoristas; Veículos; Desafios | `motoristas`, `punicoes`, `destravar`, `veiculos`, `desafios` |
 | Cadastro | **Clientes** (`/passageiros`) | Clientes; Consulta de cartões | `passageiros`, `consulta-cartoes` |
 | Cadastro | **Empresas** (`/empresas`) | Empresas | `empresas` |

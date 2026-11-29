@@ -82,6 +82,7 @@ export const REGRAS_API: RegraApi[] = [
   // Filiais: a lista curta serve de filtro para todos; o cadastro e os vínculos são do Gestor para cima.
   { caminho: /^\/filiais\/(opcoes|centro)$/, minimo: "operador" },
   { caminho: /^\/filiais(\/|$)/, minimo: "gestor" },
+  { caminho: /^\/cidades(\/|$)/, minimo: "gestor" },
 ];
 
 /** O Express casa rotas sem diferenciar maiúsculas e aceita "//", "/./" e "/" no fim; as regras acima não.

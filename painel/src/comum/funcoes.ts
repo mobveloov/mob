@@ -41,6 +41,7 @@ export const FUNCOES: Funcao[] = [
   { id: "ruas", grupo: "Cadastro", nome: "Ruas", rota: "/ruas", minimo: "gestor" },
   { id: "desafios", grupo: "Cadastro", nome: "Desafios", rota: "/desafios", minimo: "gestor" },
   { id: "filiais", grupo: "Cadastro", secao: EXTRA, nome: "Filiais", rota: "/filiais", minimo: "gestor" },
+  { id: "cidades", grupo: "Cadastro", secao: EXTRA, nome: "Cidades", rota: "/cidades", minimo: "gestor" },
   { id: "destravar", grupo: "Cadastro", secao: EXTRA, nome: "Destravar Motoristas", rota: "/destravar" },
   { id: "veiculos", grupo: "Cadastro", secao: EXTRA, nome: "Veículos", rota: "/veiculos" },
 
