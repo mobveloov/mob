@@ -54,7 +54,7 @@ const comReclamacao = await nova("16999990004");
 const cancelada = await nova("16999990005");
 
 test("o prazo padrão é de 90 dias no servidor e 1 ano para as retidas por ocorrência", () => {
-  assert.deepEqual(G.configGravacao(A), { ativa: true, obrigatoria: false, video: true, dias: 90, diasRetidas: 365, diasNoAparelho: 3 });
+  assert.deepEqual(G.configGravacao(A), { ativa: true, obrigatoria: false, video: true, dias: 90, diasVideo: 30, diasNoServidor: 3, diasRetidas: 365, diasNoAparelho: 3 });
 });
 
 test("cadeado: só admin; guarda quem reteve e quando; soltar também fica no histórico e na auditoria", async () => {

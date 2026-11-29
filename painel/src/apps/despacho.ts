@@ -33,7 +33,7 @@ import { agoraBr, arred, normal } from "../servidor/util.ts";
 import { arquivo, gravar, ler } from "./armazem.ts";
 import { emitir, empresasComOuvintes, temOuvinte, type Alvo, conectado } from "./eventos.ts";
 import { avisar } from "./push.ts";
-import { configGravacao, limparGravacoes, temGravacao } from "./gravacoes.ts";
+import { configGravacao, limparGravacoes, sincronizarNuvem, temGravacao } from "./gravacoes.ts";
 import type { PapelApp } from "./sessoes.ts";
 import { gravarUltimaPosicao } from "./ultima-posicao.ts";
 import { codigoDoStatus, ESPERA_PROLONGADA_MIN, faseDaCorrida, FOLGA_ATRASO_MIN, PROXIMO_KM, SEM_ACEITE_S } from "../comum/machine.ts";
@@ -736,6 +736,7 @@ export function controlarFases(empresaId: string, agora = Date.now()): Promise<u
 
 /** Uma volta do despacho: vence ofertas, avisa mudanças e oferece corridas. O servidor chama de tempos em tempos. */
 const ultimaLimpezaGravacoes = new Map<string, number>();
+const ultimaSincNuvem = new Map<string, number>();
 export function ciclo(empresaId: string) {
   const e = estado(empresaId);
   const agora = Date.now();
@@ -743,6 +744,8 @@ export function ciclo(empresaId: string) {
   for (const [id, p] of e.online) if (agora - p.em > 2 * POSICAO_MS) e.online.delete(id);
   limparMemoria(empresaId, e, agora);
   if (agora - (ultimaLimpezaGravacoes.get(empresaId) ?? 0) > 3600_000) { ultimaLimpezaGravacoes.set(empresaId, agora); try { limparGravacoes(empresaId, agora); } catch { /* sem pasta de gravações */ } }
+  // Armazenamento externo das gravações: a cada 10 min envia o que terminou, tira do disco o que passou do prazo local e apaga do bucket o que venceu.
+  if (agora - (ultimaSincNuvem.get(empresaId) ?? 0) > 600_000) { ultimaSincNuvem.set(empresaId, agora); void sincronizarNuvem(empresaId, agora).catch(() => undefined); }
   controlarPendencias(empresaId, agora);
   controlarFases(empresaId, agora);
   vigiar(empresaId);
