@@ -6,12 +6,12 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { aoMudarSos, CartaoMeuSos } from "../comum/sos";
 import { api, avisoDoMarco, manterTelaLigada, hora, ligarPush, posicaoAgora, reais, tempoReal, token, vibrar, type Posicao } from "../comum/api";
-import { Clock, House, User, Wallet } from "lucide-react";
+import { Clock, House, ShieldCheck, User, Wallet } from "lucide-react";
 import { acompanharPersonalizacao, personalizacaoDoCache, usePersonalizacao } from "../comum/personalizacao";
 import { Aviso, Carregando, Cartao, Chat, ServidorTeste, useMarca, type MarcaApp, type Mensagem } from "../comum/ui";
 import { duracaoDaViagem, esperandoHorario, lerLugares, quandoAgendada, type Corrida, type Endereco, type Eu, type Lugares, type Ponto, type Rota } from "./apoio";
 import { Agendadas, CarteiraTela, Conta } from "./Conta";
-import { Avatar, MenuBaixo } from "./pecas";
+import { Avatar, Dialogo, MenuBaixo } from "./pecas";
 import { Acompanhar, Procurando } from "./Corrida";
 import { Entrar } from "./Entrar";
 import { Inicio } from "./Inicio";
@@ -25,6 +25,18 @@ import "./passageiro.css";
 import "./passageiro-m.css";
 
 type Aba = "inicio" | "agendadas" | "historico" | "carteira" | "conta";
+/** Primeira abertura: explica e pede microfone e câmera (áudio no chat e segurança da corrida). Uma vez só; o passageiro não grava a corrida, só o app do motorista. */
+function PedirMicrofoneECamera() {
+  const [ver, setVer] = useState(() => { try { return !localStorage.getItem("perm-midia-vista") && !!navigator.mediaDevices?.getUserMedia; } catch { return false; } });
+  const fechar = () => { try { localStorage.setItem("perm-midia-vista", "1"); } catch { /* sem armazenamento */ } setVer(false); };
+  const liberar = async () => {
+    try { const f = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); f.getTracks().forEach((t) => t.stop()); } catch { /* negou: o app segue sem */ }
+    fechar();
+  };
+  if (!ver) return null;
+  return <Dialogo icone={<ShieldCheck size={28} />} titulo="Microfone e câmera" texto="Para gravar a corrida e dar segurança a todos. Você só vê o aviso “Esta corrida é gravada”; a gravação é feita no app do motorista." acao="Liberar" aoConfirmar={() => void liberar()} fechar={fechar} />;
+}
+
 type Fluxo = { tela: "" } | { tela: "paraonde"; modo: ModoParaOnde } | { tela: "opcoes"; rota: Rota };
 
 export default function App() {
@@ -41,7 +53,7 @@ export default function App() {
   if (erro) return <div className="tela centro"><Aviso texto={erro} /><ServidorTeste /></div>;
   if (!marca || abrindo) return <Abertura marca={marca} />;
   if (!logado) return <Entrar marca={marca} aoEntrar={() => setLogado(true)} />;
-  return <><Logado marca={marca} sair={() => setLogado(false)} /><CartaoMeuSos /><PopupDeAvisos /></>;
+  return <><Logado marca={marca} sair={() => setLogado(false)} /><CartaoMeuSos /><PopupDeAvisos /><PedirMicrofoneECamera /></>;
 }
 
 const avisoDaTaxa = (c: Corrida) => (c.status === "cancelada" && c.mensagemCancelamento ? c.mensagemCancelamento : c.status === "cancelada" && c.taxaCancelamento ? `Corrida cancelada. Foi cobrada uma taxa de cancelamento de ${reais(c.taxaCancelamento)}.` : "");
