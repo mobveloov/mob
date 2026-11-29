@@ -76,7 +76,7 @@ Legenda: **ok** = já vem do painel; **trocado** = estava fixo e foi trocado nes
 | Taxa fixa do saque | `GET /carteira` › saque.taxaFixa · Integrações › Pagamentos › Saque; descontada do Pix (o saque guarda `taxa`), o app mostra quanto recebe | trocado (a tela Saques do painel ainda mostra o valor cheio) |
 | Valor mínimo da recarga (era R$ 10,00 fixo) | `GET /carteira` › recargaRegras.minimo · Integrações › Pagamentos › Recarga | trocado |
 | Recarga ligada/desligada | Integrações › Pagamentos › Recarga controla a recarga automática por gateway (Pix/cartão), que o app não faz; o pedido de depósito pelo chat com a central fica sempre disponível e o mínimo vem do painel | ok (motivo real: depende de gateway de pagamento) |
-| Gravação das corridas: ligada, obrigatória, vídeo e dias (antes só um arquivo sem tela) | `GET /gravacao/config` · Gerais › Regras do motorista › Gravação das corridas | trocado |
+| Gravação das corridas: ligada, obrigatória, vídeo e dias e prazo das gravações com ocorrência (padrão 90 e 365 dias; cadeado em Gravações: docs/GRAVACOES.md) | `GET /gravacao/config` · Gerais › Regras do motorista › Gravação das corridas | trocado |
 | Dias que a cópia fica no celular | `GET /gravacao/config` › diasNoAparelho · Gerais › Regras do motorista › Gravação | trocado |
 | Passe Livre (ofertas, preço, vigência) | `GET /passe-livre` · Configurações › Passe Livre | ok |
 | Carteira, saldo e extrato | `GET /carteira` · Financeiro › Carteiras | ok |

@@ -306,7 +306,7 @@ test("gravação da corrida: o motorista envia, o passageiro vê o aviso, só a 
   await chamar("POST", `/api/apps-central/gravacoes/${id}/guardar`, { guardar: true }, undefined, cookie);
   assert.equal(limparGravacoes(E.id, Date.now() + 400 * 86_400_000), 0, "marcada para guardar: fica");
   await chamar("POST", `/api/apps-central/gravacoes/${id}/guardar`, { guardar: false }, undefined, cookie);
-  assert.equal(limparGravacoes(E.id, Date.now() + 5 * 86_400_000), 0, "ainda dentro do prazo (30 dias)");
+  assert.equal(limparGravacoes(E.id, Date.now() + 5 * 86_400_000), 0, "ainda dentro do prazo (90 dias)");
   assert.ok(limparGravacoes(E.id, Date.now() + 400 * 86_400_000) >= 1, "passado o prazo, apaga");
   assert.equal((await chamar("GET", "/api/apps-central/gravacoes", undefined, undefined, cookie)).corpo.gravacoes.some((x: any) => x.corridaId === id), false);
 });
