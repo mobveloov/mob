@@ -121,7 +121,18 @@ public class PosicaoService extends Service implements LocationListener {
         b.addAction(0, "Ficar offline", PendingIntent.getService(this, 1, off, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         Notification n = b.build();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(4711, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+            // Localização sempre; microfone e câmera só se o motorista já liberou (sem isso o Android derruba o serviço).
+            // Com o tipo microfone/câmera a gravação da corrida continua com a tela apagada ou o app em segundo plano.
+            int tipos = ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
+            if (Build.VERSION.SDK_INT >= 30) {
+                if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) tipos |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+                if (checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) tipos |= ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
+            }
+            try {
+                startForeground(4711, n, tipos);
+            } catch (Exception e) {
+                startForeground(4711, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION); // iniciado em segundo plano: sem mic/câmera
+            }
         } else {
             startForeground(4711, n);
         }

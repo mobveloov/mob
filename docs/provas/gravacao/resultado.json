@@ -1,0 +1,124 @@
+{
+  "resultados": [
+    {
+      "item": "servidor manda a regra de gravação",
+      "passou": true,
+      "detalhe": "{\"ativa\":true,\"obrigatoria\":false,\"video\":true,\"dias\":30,\"diasNoAparelho\":3}"
+    },
+    {
+      "item": "corrida de teste criada",
+      "passou": true,
+      "detalhe": "37845102-5e84-40a5-990b-091aba56446e"
+    },
+    {
+      "item": "app mostra que está gravando",
+      "passou": true,
+      "detalhe": ""
+    },
+    {
+      "item": "admin entrou no painel de teste",
+      "passou": true,
+      "detalhe": ""
+    },
+    {
+      "item": "sem internet: nada novo chega ao servidor, nada se perde",
+      "passou": true,
+      "detalhe": "partes no servidor antes de voltar a rede: 1"
+    },
+    {
+      "item": "gravação existe no servidor com a corrida e o motorista certos",
+      "passou": true,
+      "detalhe": "os 100080, 5 pedaço(s)"
+    },
+    {
+      "item": "chegaram pedaços durante e depois da queda de internet",
+      "passou": true,
+      "detalhe": "0:382102B/15s/video/webm 1:381703B/30s/video/webm 2:385024B/45s/video/webm 3:384968B/60s/video/webm 4:285108B/71s/video/webm"
+    },
+    {
+      "item": "tem vídeo (partes marcadas como vídeo)",
+      "passou": true,
+      "detalhe": "video=true"
+    },
+    {
+      "item": "download da gravação inteira (admin)",
+      "passou": true,
+      "detalhe": "200 1818905 B, video/webm"
+    },
+    {
+      "item": "motorista NÃO acessa a lista de gravações",
+      "passou": true,
+      "detalhe": "401"
+    },
+    {
+      "item": "sem login NÃO acessa",
+      "passou": true,
+      "detalhe": "401"
+    },
+    {
+      "item": "áudio com som de verdade (não vazio)",
+      "passou": true,
+      "detalhe": "energia RMS 0.0995, 243071 amostras fortes, duração de áudio 70.9 s"
+    },
+    {
+      "item": "vídeo com imagem (tamanho)",
+      "passou": true,
+      "detalhe": "640x480"
+    },
+    {
+      "item": "sem erros de JavaScript no app",
+      "passou": true,
+      "detalhe": ""
+    }
+  ],
+  "corrida": "37845102-5e84-40a5-990b-091aba56446e",
+  "bytes": 1818905,
+  "partes": [
+    {
+      "n": 0,
+      "tipo": "video/webm",
+      "bytes": 382102,
+      "segundos": 15,
+      "em": "2026-11-29T03:02:18.245Z"
+    },
+    {
+      "n": 1,
+      "tipo": "video/webm",
+      "bytes": 381703,
+      "segundos": 30,
+      "em": "2026-11-29T03:02:56.104Z"
+    },
+    {
+      "n": 2,
+      "tipo": "video/webm",
+      "bytes": 385024,
+      "segundos": 45,
+      "em": "2026-11-29T03:02:56.124Z"
+    },
+    {
+      "n": 3,
+      "tipo": "video/webm",
+      "bytes": 384968,
+      "segundos": 60,
+      "em": "2026-11-29T03:03:03.301Z"
+    },
+    {
+      "n": 4,
+      "tipo": "video/webm",
+      "bytes": 285108,
+      "segundos": 71,
+      "em": "2026-11-29T03:03:14.483Z"
+    }
+  ],
+  "duracao": 83,
+  "analise": {
+    "rms": 0.0995251920037088,
+    "dur": 70.92,
+    "picos": 243071,
+    "dim": {
+      "w": 640,
+      "h": 480,
+      "dur": null
+    }
+  }
+}

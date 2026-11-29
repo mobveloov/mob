@@ -10,7 +10,7 @@ import { sosDaCorrida } from "./sos.ts";
 import { gerais } from "../config/gerais.ts";
 
 export interface ConfigGravacao { ativa: boolean; obrigatoria: boolean; video: boolean; dias: number; diasNoAparelho: number }
-export const GRAVACAO_PADRAO: ConfigGravacao = { ativa: true, obrigatoria: false, video: false, dias: 30, diasNoAparelho: 3 };
+export const GRAVACAO_PADRAO: ConfigGravacao = { ativa: true, obrigatoria: false, video: true, dias: 30, diasNoAparelho: 3 };
 
 /** Configuração da empresa: Configurações › Gerais › Regras do motorista (o arquivo ajustes.json › gravacao ainda vale, se existir, para quem já usava). */
 export function configGravacao(empresaId: string): ConfigGravacao {

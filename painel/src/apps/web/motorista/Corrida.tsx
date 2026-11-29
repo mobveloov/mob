@@ -7,7 +7,7 @@ import {
   Ban, Banknote, ChevronRight, CircleAlert, Flag, LocateFixed, MessageCircle, Navigation, PackageSearch, Pencil, Phone, Plus, Search,
   ArrowUp, BadgeCheck, Share2, CornerUpLeft, CornerUpRight, Moon, ShieldAlert, Star, Sun, Undo2, Volume2, VolumeX, X,
 } from "lucide-react";
-import { api, reais, type Posicao } from "../comum/api";
+import { api, rastrearEmSegundoPlano, reais, type Posicao } from "../comum/api";
 import { Estrelas, mensagemDeErro, useConfigDoPainel, type MarcaApp } from "../comum/ui";
 import { falar, linkNavegar, useAjustes } from "./ajustes";
 import { Mapa, type PontoMapa } from "./Mapa";
@@ -79,7 +79,8 @@ export function EmCorrida({ corrida: c, posicao, marca, mudou, finalizou, abrirC
   useEffect(() => {
     if (!querGravar) { pararGravacao(); setGravandoAgora(false); return; }
     let vivo = true;
-    void iniciarGravacao(c.id, ajustes.gravarVideo && !!cfgGravacao?.video).then((ok) => { if (vivo) setGravandoAgora(ok); });
+    // Reinicia o serviço em primeiro plano: agora com os tipos microfone/câmera, para gravar com a tela apagada.
+    void rastrearEmSegundoPlano(true).then(() => iniciarGravacao(c.id, ajustes.gravarVideo && !!cfgGravacao?.video)).then((ok) => { if (vivo) setGravandoAgora(ok); });
     return () => { vivo = false; pararGravacao(); setGravandoAgora(false); };
   }, [c.id, querGravar, ajustes.gravarVideo]); // eslint-disable-line react-hooks/exhaustive-deps
   // GPS do próprio app: instrução da próxima curva, rota pelas ruas, recálculo e voz.

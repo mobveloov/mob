@@ -170,7 +170,7 @@ rodar(npx, ["cap", "sync", "android"]);
 //  chamada com a tela bloqueada e pedir para ficar fora da economia de bateria.
 const manifesto = path.join(saida, "android", "app", "src", "main", "AndroidManifest.xml");
 const perms = ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "ACCESS_NETWORK_STATE", "CAMERA", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "POST_NOTIFICATIONS", "VIBRATE", "WAKE_LOCK"];
-if (papel === "motorista") perms.push("ACCESS_BACKGROUND_LOCATION", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_LOCATION", "SYSTEM_ALERT_WINDOW", "USE_FULL_SCREEN_INTENT", "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS");
+if (papel === "motorista") perms.push("ACCESS_BACKGROUND_LOCATION", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_LOCATION", "FOREGROUND_SERVICE_MICROPHONE", "FOREGROUND_SERVICE_CAMERA", "SYSTEM_ALERT_WINDOW", "USE_FULL_SCREEN_INTENT", "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS");
 let xml = fs.readFileSync(manifesto, "utf8");
 const faltam = perms.filter((p) => !xml.includes(`android.permission.${p}"`));
 const recursos = ['<uses-feature android:name="android.hardware.location.gps" android:required="false" />', '<uses-feature android:name="android.hardware.camera" android:required="false" />']
@@ -204,7 +204,7 @@ if (papel === "motorista") {
     fs.writeFileSync(path.join(pastaJava, f), fs.readFileSync(path.join(RAIZ, "scripts", "nativo", f), "utf8").replaceAll("__PACOTE__", pacote));
   }
   if (!xml.includes("FlutuanteService")) xml = xml.replace("</application>", '    <service android:name=".FlutuanteService" android:exported="false" />\n    </application>');
-  if (!xml.includes("PosicaoService")) xml = xml.replace("</application>", '    <service android:name=".PosicaoService" android:exported="false" android:foregroundServiceType="location" />\n    </application>');
+  if (!xml.includes("PosicaoService")) xml = xml.replace("</application>", '    <service android:name=".PosicaoService" android:exported="false" android:foregroundServiceType="location|microphone|camera" />\n    </application>');
   // Com Firebase: o push só de dados vira chamada em tela cheia mesmo com o app fechado (serviço nativo com prioridade sobre o do plugin).
   if (googleServices) {
     if (!xml.includes("OfertaMessagingService")) xml = xml.replace("</application>", '    <service android:name=".OfertaMessagingService" android:exported="false"><intent-filter android:priority="100"><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter></service>\n    </application>');
